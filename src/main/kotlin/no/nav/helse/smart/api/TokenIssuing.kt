@@ -10,6 +10,7 @@ import no.nav.helse.smart.valkey.LaunchContext
 
 const val AUTHORIZATION_CODE_LIFETIME_SECONDS = 3600
 const val CLIENT_CREDENTIALS_LIFETIME_SECONDS = 300
+const val REFRESH_TOKEN_LIFETIME_SECONDS = 24 * 60 * 60L
 
 fun buildAccessToken(
     smart: SmartConfig,

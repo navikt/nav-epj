@@ -24,9 +24,12 @@ import no.nav.helse.smart.security.parseScopes
 import no.nav.helse.smart.security.resolveAssertedClientId
 import no.nav.helse.smart.security.withDetail
 import no.nav.helse.smart.valkey.AuthCodeContext
+import no.nav.helse.smart.valkey.RefreshTokenContext
 import no.nav.helse.smart.valkey.ValkeyService
 
 private val logger = logger()
+
+private const val REFRESH_TOKEN_GRANT = "refresh_token"
 
 // Step 4: exchange the authorisation code for an access token.
 fun Route.tokenRoute(
@@ -56,11 +59,20 @@ fun Route.tokenRoute(
                         clientAssertionVerifier,
                         smartKeys,
                     )
+                REFRESH_TOKEN_GRANT ->
+                    issueRefreshedToken(
+                        params,
+                        env,
+                        valkeyService,
+                        clientAssertionVerifier,
+                        smartKeys,
+                    )
                 else ->
                     rejectToken(
                         HttpStatusCode.BadRequest,
                         OAuth2Error.UNSUPPORTED_GRANT_TYPE.withDetail(
-                            "Unexpected grant_type $grantType. Must be fixed value 'authorization_code'"
+                            "Unexpected grant_type $grantType. Must be one of authorization_code, " +
+                                "client_credentials or refresh_token"
                         ),
                     )
             }
@@ -155,10 +167,19 @@ private suspend fun RoutingContext.issueAuthorizationCodeToken(
             idToken = idToken,
             patient = if (hasLaunchContext) ctx.launch.patientId else null,
             encounter = if (hasLaunchContext) ctx.launch.encounterId else null,
-            // TODO token refresh is not implemented yet.
             refreshToken =
                 if (SmartScope.Other("offline_access") in grantedScopes)
-                    UUID.randomUUID().toString()
+                    issueRefreshToken(
+                        valkeyService,
+                        RefreshTokenContext(
+                            ctx.launch,
+                            ctx.subject,
+                            ctx.scope,
+                            ctx.clientId,
+                            now.toInstant().epochSecond + REFRESH_TOKEN_LIFETIME_SECONDS,
+                        ),
+                        REFRESH_TOKEN_LIFETIME_SECONDS,
+                    )
                 else null,
             expiresIn = AUTHORIZATION_CODE_LIFETIME_SECONDS,
             scope = ctx.scope,
@@ -166,6 +187,111 @@ private suspend fun RoutingContext.issueAuthorizationCodeToken(
         )
     )
 }
+
+private suspend fun issueRefreshToken(
+    valkeyService: ValkeyService,
+    context: RefreshTokenContext,
+    ttlSeconds: Long,
+): String {
+    val token = UUID.randomUUID().toString()
+    valkeyService.saveRefreshToken(token, context, ttlSeconds)
+    return token
+}
+
+private suspend fun RoutingContext.authenticateRefreshClient(
+    params: Parameters,
+    env: Environment,
+    clientAssertionVerifier: ClientAssertionVerifier,
+): SmartClient? {
+    val client =
+        authenticateTokenClient(params, env.smart.clients, clientAssertionVerifier) ?: return null
+    if (GrantType.AUTHORIZATION_CODE in client.grantTypes) return client
+    rejectToken(
+        HttpStatusCode.BadRequest,
+        OAuth2Error.UNAUTHORIZED_CLIENT.withDetail(
+            "client is not registered for grant_type refresh_token"
+        ),
+    )
+    return null
+}
+
+// A refresh token is validated before it is consumed so that a request from the wrong client or
+// with a widened scope cannot burn it. The consuming GETDEL lets only one concurrent request win.
+private suspend fun RoutingContext.issueRefreshedToken(
+    params: Parameters,
+    env: Environment,
+    valkeyService: ValkeyService,
+    clientAssertionVerifier: ClientAssertionVerifier,
+    smartKeys: SmartKeys,
+) {
+    val refreshToken = params["refresh_token"] ?: return rejectMissingToken("refresh_token")
+    val client = authenticateRefreshClient(params, env, clientAssertionVerifier) ?: return
+    val now = Date()
+    val remainingSeconds = { stored: RefreshTokenContext ->
+        stored.expiresAtEpochSecond - now.toInstant().epochSecond
+    }
+    val stored = valkeyService.getRefreshToken(refreshToken)
+    if (stored == null || stored.clientId != client.clientId || remainingSeconds(stored) <= 0) {
+        return rejectInvalidRefreshToken()
+    }
+    val scope = params["scope"] ?: stored.scope
+    val requested = validatedRefreshScopes(scope, stored.scope) ?: return
+
+    val consumed =
+        valkeyService.getAndDeleteRefreshToken(refreshToken) ?: return rejectInvalidRefreshToken()
+    val lifetimeSeconds =
+        minOf(AUTHORIZATION_CODE_LIFETIME_SECONDS.toLong(), remainingSeconds(consumed))
+    val narrowed = consumed.copy(scope = scope)
+    val hasLaunchContext = SmartScope.Other("launch") in requested
+    logger.info("SMART: refreshing token for client={}", client.clientId)
+    call.respond(
+        TokenResponse(
+            accessToken =
+                buildAccessToken(
+                    env.smart,
+                    smartKeys,
+                    consumed.subject,
+                    scope,
+                    consumed.launch,
+                    now,
+                    lifetimeSeconds.toInt(),
+                ),
+            patient = if (hasLaunchContext) consumed.launch.patientId else null,
+            encounter = if (hasLaunchContext) consumed.launch.encounterId else null,
+            refreshToken =
+                if (SmartScope.Other("offline_access") in requested)
+                    issueRefreshToken(valkeyService, narrowed, remainingSeconds(consumed))
+                else null,
+            expiresIn = lifetimeSeconds.toInt(),
+            scope = scope,
+            needPatientBanner = hasLaunchContext,
+        )
+    )
+}
+
+private suspend fun RoutingContext.validatedRefreshScopes(
+    scope: String,
+    grantedScope: String,
+): Set<SmartScope>? {
+    val granted = parseScopes(grantedScope)
+    val requested = scope.split(" ").map { parseScope(it) }
+    if (requested.any { it == null || it !in grantScopes(setOf(it), granted) }) {
+        rejectToken(
+            HttpStatusCode.BadRequest,
+            OAuth2Error.INVALID_SCOPE.withDetail(
+                "scope must not exceed the originally granted scope"
+            ),
+        )
+        return null
+    }
+    return requested.filterNotNullTo(mutableSetOf())
+}
+
+private suspend fun RoutingContext.rejectInvalidRefreshToken() =
+    rejectToken(
+        HttpStatusCode.BadRequest,
+        OAuth2Error.INVALID_GRANT.withDetail("unknown, expired or already used refresh_token"),
+    )
 
 private suspend fun RoutingContext.redeemAuthorizationCode(
     valkeyService: ValkeyService,
@@ -242,8 +368,7 @@ private suspend fun RoutingContext.validatedSystemScopeTokens(
     val requested = scopeTokens.mapNotNull { parseScope(it) }.filterIsInstance<SmartScope.Fhir>()
     val invalidScopeDescription =
         when {
-            scopeTokens.any { it.isEmpty() } ||
-                requested.size != scopeTokens.size ||
+            requested.size != scopeTokens.size ||
                 requested.any { it.context != ScopeContext.SYSTEM } ->
                 "scope must be a space-separated list of valid system/ scopes"
             requested.any { it !in grantScopes(setOf(it), client.allowedScopes) } ->

@@ -25,7 +25,10 @@ class SmartDiscoveryDocumentTest {
             listOf("none", "client_secret_basic", "private_key_jwt"),
             doc.tokenEndpointAuthMethodsSupported,
         )
-        assertEquals(listOf("authorization_code", "client_credentials"), doc.grantTypesSupported)
+        assertEquals(
+            listOf("authorization_code", "client_credentials", "refresh_token"),
+            doc.grantTypesSupported,
+        )
         assertTrue("permission-v1" in doc.capabilities)
         assertTrue("permission-v2" in doc.capabilities)
         assertTrue("permission-user" in doc.capabilities)

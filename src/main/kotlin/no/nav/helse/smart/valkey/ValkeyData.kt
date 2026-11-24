@@ -16,3 +16,11 @@ data class AuthCodeContext(
     val clientId: String,
     val codeChallenge: String,
 )
+
+data class RefreshTokenContext(
+    val launch: LaunchContext,
+    val subject: String,
+    val scope: String,
+    val clientId: String,
+    val expiresAtEpochSecond: Long,
+)

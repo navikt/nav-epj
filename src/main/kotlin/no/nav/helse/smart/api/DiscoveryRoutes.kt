@@ -32,7 +32,8 @@ fun Route.discoveryRoute(env: Environment) {
                     authorizationEndpoint = "$issuerUrl/authorize",
                     tokenEndpoint = "$issuerUrl/token",
                     introspectionEndpoint = "$issuerUrl/introspect",
-                    grantTypesSupported = listOf("authorization_code", "client_credentials"),
+                    grantTypesSupported =
+                        listOf("authorization_code", "client_credentials", "refresh_token"),
                     scopesSupported =
                         listOf(
                             "openid",

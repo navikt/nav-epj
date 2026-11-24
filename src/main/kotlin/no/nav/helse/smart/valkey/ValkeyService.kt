@@ -90,6 +90,26 @@ class ValkeyService(private val glideClient: GlideClient) {
     suspend fun getAndDeleteAuthCode(code: String): AuthCodeContext? =
         glideClient.getdel(authCodeKey(code)).await()?.let { mapper.readValue<AuthCodeContext>(it) }
 
+    suspend fun saveRefreshToken(token: String, context: RefreshTokenContext, ttlSeconds: Long) {
+        glideClient
+            .set(
+                refreshTokenKey(token),
+                mapper.writeValueAsString(context),
+                SetOptions.builder().expiry(SetOptions.Expiry.Seconds(ttlSeconds)).build(),
+            )
+            .await()
+    }
+
+    suspend fun getRefreshToken(token: String): RefreshTokenContext? =
+        glideClient.get(refreshTokenKey(token)).await()?.let {
+            mapper.readValue<RefreshTokenContext>(it)
+        }
+
+    suspend fun getAndDeleteRefreshToken(token: String): RefreshTokenContext? =
+        glideClient.getdel(refreshTokenKey(token)).await()?.let {
+            mapper.readValue<RefreshTokenContext>(it)
+        }
+
     suspend fun setIfAbsent(key: String, value: String, ttlSeconds: Long): Boolean =
         glideClient
             .set(
@@ -104,6 +124,8 @@ class ValkeyService(private val glideClient: GlideClient) {
 }
 
 private fun authCodeKey(code: String) = "smart:code:$code"
+
+private fun refreshTokenKey(token: String) = "smart:refresh:$token"
 
 private fun launchKey(launchId: String) = "smart:launch:$launchId"
 

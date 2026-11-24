@@ -48,6 +48,22 @@ rules described below. The issued access token has no patient or encounter conte
 five minutes, and has no refresh token. FHIR searches still require the server's supported search
 criteria; for example, `Patient` search requires `identifier`.
 
+## Refresh tokens
+
+A token response for an authorization code grant that includes the `offline_access` scope also
+contains an opaque `refresh_token`. Post `grant_type=refresh_token` and the token to `/oidc/token`,
+authenticating the client in the same way as for the code exchange (`client_id` only for public
+clients). Only clients registered for `authorization_code` can refresh.
+
+| Behaviour | Rule |
+| --- | --- |
+| Binding | The token is bound to the client, the launch patient, encounter and organisation, and the granted scope. |
+| Scope | Omitting `scope` repeats the original scope. A request may narrow it, never widen it, and the new refresh token keeps the narrowed scope. |
+| Rotation | Every successful refresh returns a new refresh token and invalidates the old one. A wrong client or an invalid scope leaves the token usable. |
+| Lifetime | The refresh token expires 24 hours after the original grant. Rotation does not extend it, and access tokens never outlive it. |
+
+Only `offline_access` is supported. `online_access` is not granted.
+
 ## Registering a client for `private_key_jwt`
 
 A `private_key_jwt` client registers exactly one of:
