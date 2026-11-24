@@ -1,6 +1,15 @@
 package no.nav.helse.smart
 
 import com.auth0.jwt.JWT
+import com.nimbusds.jose.JOSEObjectType
+import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.crypto.ECDSASigner
+import com.nimbusds.jose.jwk.Curve
+import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jose.jwk.gen.ECKeyGenerator
+import com.nimbusds.jwt.JWTClaimsSet
+import com.nimbusds.jwt.SignedJWT
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -20,6 +29,7 @@ import io.ktor.server.testing.testApplication
 import io.mockk.mockk
 import java.time.Instant
 import java.util.Base64
+import java.util.Date
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,11 +75,14 @@ private const val PUBLIC_CLIENT = "public-app"
 private const val BASIC_CLIENT = "basic-app"
 private const val BASIC_SECRET = "basic-secret"
 private const val BACKEND_CLIENT = "backend"
+private const val JWT_CLIENT = "jwt-app"
+private const val ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 private const val REDIRECT_URI = "http://test/callback"
 private const val SCOPE = "openid launch offline_access patient/Patient.rs patient/Observation.rs"
 
 class RefreshTokenRouteTest : WithValkey() {
     private val mapper = jacksonObjectMapper()
+    private val jwtKey = ECKeyGenerator(Curve.P_384).keyID("jwt-kid").generate()
     private val launch = LaunchContext("patient-1", "encounter-1", "111", "311111116")
 
     private val clients =
@@ -87,6 +100,14 @@ class RefreshTokenRouteTest : WithValkey() {
                 launchUris = listOf("http://test/launch"),
                 tokenEndpointAuthMethod = TokenEndpointAuthMethod.CLIENT_SECRET_BASIC,
                 clientSecret = BASIC_SECRET,
+                allowedScopes = parseRegisteredScopes(SCOPE.split(" ")),
+            ),
+            SmartClient(
+                clientId = JWT_CLIENT,
+                redirectUris = listOf(REDIRECT_URI),
+                launchUris = listOf("http://test/launch"),
+                tokenEndpointAuthMethod = TokenEndpointAuthMethod.PRIVATE_KEY_JWT,
+                inlineJwkSet = JWKSet(jwtKey.toPublicJWK()),
                 allowedScopes = parseRegisteredScopes(SCOPE.split(" ")),
             ),
             SmartClient(
@@ -123,7 +144,13 @@ class RefreshTokenRouteTest : WithValkey() {
             provide<EhrPatientService> { mockk(relaxed = true) }
             provide<SessionOrgResolver> { mockk(relaxed = true) }
             provide<SmartKeys> { SmartKeys(TEST_PRIVATE_KEY_JWK) }
-            provide<ClientAssertionVerifier> { mockk(relaxed = true) }
+            provide<ClientAssertionVerifier> {
+                ClientAssertionVerifier(
+                    env = env,
+                    jtiStore = valkeyService,
+                    jwkSetProvider = { throw AssertionError("unexpected jwks fetch") },
+                )
+            }
         }
         authentication {
             provider("wonderwall-helseid") {
@@ -361,6 +388,67 @@ class RefreshTokenRouteTest : WithValkey() {
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("unauthorized_client", body(response.bodyAsText())["error"])
+    }
+
+    @Test
+    fun `a private_key_jwt client refreshes with a client assertion for the token endpoint`() =
+        app {
+            val token = storeRefreshToken(clientId = JWT_CLIENT)
+
+            val wrongAudience =
+                post(
+                    refreshParams(token, clientId = null).withAssertion(audience = "$ISSUER/other")
+                )
+            assertEquals(HttpStatusCode.Unauthorized, wrongAudience.status)
+            val response = post(refreshParams(token, clientId = null).withAssertion())
+
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertNotNull(body(response.bodyAsText())["refresh_token"])
+        }
+
+    @Test
+    fun `narrowing away offline_access issues no successor and the old token is spent`() = app {
+        val token = storeRefreshToken()
+
+        val response = post(refreshParams(token, scope = "launch patient/Patient.rs"))
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertFalse(body(response.bodyAsText()).containsKey("refresh_token"))
+        assertEquals(HttpStatusCode.BadRequest, post(refreshParams(token)).status)
+    }
+
+    @Test
+    fun `a refresh needs no live access token`() = app {
+        val initial = issueInitialToken(SCOPE)
+        val issuedAt = JWT.decode(initial["access_token"] as String).issuedAt
+
+        val response = post(refreshParams(initial["refresh_token"] as String))
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val refreshedAt = JWT.decode(body(response.bodyAsText())["access_token"] as String)
+        assertTrue(refreshedAt.expiresAt.after(issuedAt))
+    }
+
+    private fun Parameters.withAssertion(audience: String = "$ISSUER/token"): Parameters {
+        val header =
+            JWSHeader.Builder(JWSAlgorithm.ES384)
+                .type(JOSEObjectType.JWT)
+                .keyID(jwtKey.keyID)
+                .build()
+        val claims =
+            JWTClaimsSet.Builder()
+                .issuer(JWT_CLIENT)
+                .subject(JWT_CLIENT)
+                .audience(audience)
+                .expirationTime(Date(System.currentTimeMillis() + 60_000))
+                .jwtID(UUID.randomUUID().toString())
+                .build()
+        val assertion = SignedJWT(header, claims).apply { sign(ECDSASigner(jwtKey)) }.serialize()
+        return Parameters.build {
+            appendAll(this@withAssertion)
+            append("client_assertion_type", ASSERTION_TYPE)
+            append("client_assertion", assertion)
+        }
     }
 
     @Test

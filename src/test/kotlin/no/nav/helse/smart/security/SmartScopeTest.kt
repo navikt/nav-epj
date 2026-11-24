@@ -113,6 +113,20 @@ class SmartScopeTest {
     }
 
     @Test
+    fun `online_access cannot be registered and is never granted`() {
+        assertFailsWith<IllegalArgumentException> {
+            parseRegisteredScopes(listOf("openid", "online_access"))
+        }
+        assertEquals(
+            setOf(SmartScope.Other("offline_access")),
+            grantScopes(
+                parseScopes("offline_access online_access"),
+                parseRegisteredScopes(listOf("offline_access")),
+            ),
+        )
+    }
+
+    @Test
     fun `registering known scopes succeeds`() {
         val scopes =
             parseRegisteredScopes(listOf("openid", "fhirUser", "launch", "patient/Patient.rs"))

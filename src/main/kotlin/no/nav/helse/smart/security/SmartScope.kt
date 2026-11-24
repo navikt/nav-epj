@@ -28,7 +28,6 @@ private val OTHER_SCOPES =
         "launch/patient",
         "launch/encounter",
         "offline_access",
-        "online_access",
     )
 
 sealed interface SmartScope {

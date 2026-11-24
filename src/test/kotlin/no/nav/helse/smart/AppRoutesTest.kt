@@ -341,12 +341,16 @@ class AppRoutesTest : WithValkey() {
         assertEquals("NO_ACTIVE_PATIENT", tree(response.bodyAsText())["code"])
     }
 
-    private suspend fun HttpClient.authorize(launchId: String, state: String = "s") =
+    private suspend fun HttpClient.authorize(
+        launchId: String,
+        state: String = "s",
+        scope: String = "openid launch",
+    ) =
         noRedirects().get("/oidc/authorize") {
             parameter("response_type", "code")
             parameter("client_id", "syk-inn")
             parameter("redirect_uri", "https://sykmelding.test/callback")
-            parameter("scope", "openid launch")
+            parameter("scope", scope)
             parameter("state", state)
             parameter("aud", ISS)
             parameter("launch", launchId)
@@ -372,6 +376,16 @@ class AppRoutesTest : WithValkey() {
         val location = Url(response.headers[HttpHeaders.Location].orEmpty())
         assertEquals("a b&c=d", location.parameters["state"])
         assertEquals(setOf("code", "state"), location.parameters.names())
+    }
+
+    @Test
+    fun `authorize does not grant online_access`() = testApp {
+        valkeyService.saveLaunchContext("launch-online", LaunchContext("p", "e", HPR, ORG))
+
+        val response = authorize("launch-online", scope = "openid launch online_access")
+
+        val code = Url(response.headers[HttpHeaders.Location].orEmpty()).parameters["code"]
+        assertEquals("openid launch", valkeyService.getAndDeleteAuthCode(code.orEmpty())?.scope)
     }
 
     @Test
