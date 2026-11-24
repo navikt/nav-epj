@@ -4,6 +4,7 @@ import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import no.nav.helse.fhir.security.clinicalOrgNumber
 import no.nav.helse.fhir.security.requireFhirScope
 import no.nav.helse.smart.security.Interaction
 
@@ -26,7 +27,7 @@ fun Route.practitionerRoleRoutes(
             val bundle =
                 practitionerRoleService.getPractitionerRolesByPractitioner(
                     hpr,
-                    principal.orgNumber.takeIf { hpr == principal.subject },
+                    principal.clinicalOrgNumber(),
                 )
             call.respondText(fhirR4Json.encodeToString(bundle), fhirContentType)
         }

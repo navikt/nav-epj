@@ -96,4 +96,13 @@ class EncounterRoutesTest {
             assertEquals(HttpStatusCode.BadRequest, response.status)
         }
     }
+
+    @Test
+    fun `GET Encounter search with a malformed patient reference returns 400`() {
+        testApp(scopes = setOf(encounterScope(ScopeContext.SYSTEM)), boundPatient = null) {
+            val response = get("/fhir/Encounter?patient=Patient/not-a-uuid")
+
+            assertEquals(HttpStatusCode.BadRequest, response.status)
+        }
+    }
 }

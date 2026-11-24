@@ -18,6 +18,7 @@ import no.nav.helse.core.utils.DuplicateMeasurementException
 import no.nav.helse.fhir.encounterReferenceId
 import no.nav.helse.fhir.observationId
 import no.nav.helse.fhir.patientOrSubjectReferenceInputId
+import no.nav.helse.fhir.receiveBoundedText
 import no.nav.helse.fhir.security.clinicalOrgNumber
 import no.nav.helse.fhir.security.requireClinicalOrgNumber
 import no.nav.helse.fhir.security.requireFhirScope
@@ -76,7 +77,7 @@ fun Route.observationRoutes(
 
         post("/Observation") {
             val principal = call.requireFhirScope("Observation", Interaction.CREATE)
-            val body = call.receiveText()
+            val body = call.receiveBoundedText()
 
             val observation =
                 try {

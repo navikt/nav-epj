@@ -593,4 +593,19 @@ class ObservationRoutesTest {
         }
         coVerify(exactly = 0) { observationService.createObservation(any(), DEFAULT_ORG_NUMBER) }
     }
+
+    @OptIn(ExperimentalUuidApi::class)
+    @Test
+    fun `POST Observation rejects an oversize body and writes nothing`() {
+        testApp(scopes = createScope(), boundPatient = Uuid.generateV4().toString()) {
+            val response =
+                post("/fhir/Observation") {
+                    contentType(fhirContentType)
+                    setBody(ByteArray(3_500_001))
+                }
+
+            assertEquals(HttpStatusCode.PayloadTooLarge, response.status)
+        }
+        coVerify(exactly = 0) { observationService.createObservation(any(), DEFAULT_ORG_NUMBER) }
+    }
 }
