@@ -236,19 +236,18 @@ class ClinicalDocumentRepository {
                 )
                 .where { ClinicalNoteAttachmentTable.clinicalNoteId eq id.value }
                 .singleOrNull()
-        val expired =
-            stored != null &&
-                !stored[ClinicalNoteAttachmentTable.createdAt].isAfter(attachmentCutoff())
         if (
-            !expired ||
-                (retained.title != null &&
-                    retained.title != stored[ClinicalNoteAttachmentTable.title]) ||
-                (retained.language != null &&
-                    retained.language != stored[ClinicalNoteAttachmentTable.language])
+            stored == null ||
+                stored[ClinicalNoteAttachmentTable.createdAt].isAfter(attachmentCutoff()) ||
+                !retained.matches(stored)
         ) {
             throw AttachmentNotRetainedException()
         }
     }
+
+    private fun RetainedAttachment.matches(stored: org.jetbrains.exposed.v1.core.ResultRow) =
+        (title == null || title == stored[ClinicalNoteAttachmentTable.title]) &&
+            (language == null || language == stored[ClinicalNoteAttachmentTable.language])
 
     private fun replaceAttachment(id: ClinicalNoteId, attachment: NewAttachment?) {
         ClinicalNoteAttachmentTable.deleteWhere { clinicalNoteId eq id.value }
