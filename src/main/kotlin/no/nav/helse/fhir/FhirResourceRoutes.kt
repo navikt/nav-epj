@@ -15,34 +15,68 @@ fun Route.fhirResourceRoutes(
     codec: FhirCodec,
     fhirContentType: ContentType,
 ) {
-    suspend fun ApplicationCall.respondFhir(result: FhirResult) {
-        result.location?.let { response.header(HttpHeaders.Location, it) }
-        val resource = result.resource ?: return respond(result.status)
-        respondText(codec.encode(resource), fhirContentType, result.status)
-    }
-
-    suspend fun ApplicationCall.receiveResource(): Resource = codec.decode(receiveBoundedText())
-
     route("/fhir/${handler.resourceType}") {
         get("/{id}") {
-            call.respondFhir(handler.read(call.smartPrincipal(), call.uuidParameter("id")))
+            call.respondFhir(
+                handler.read(call.smartPrincipal(), call.uuidParameter("id")),
+                codec,
+                fhirContentType,
+            )
         }
-        get { call.respondFhir(handler.search(call.smartPrincipal(), call.parameters)) }
-        post {
-            val principal =
-                call.smartPrincipal().requireScope(handler.resourceType, Interaction.CREATE)
-            call.respondFhir(handler.create(principal, call.receiveResource()))
+        get {
+            call.respondFhir(
+                handler.search(call.smartPrincipal(), call.parameters),
+                codec,
+                fhirContentType,
+            )
         }
         put("/{id}") {
             val principal =
                 call.smartPrincipal().also { it.requireAnyWriteScope(handler.resourceType) }
             val id = call.uuidParameter("id")
-            call.respondFhir(handler.update(principal, id, call.receiveResource()))
+            call.respondFhir(
+                handler.update(principal, id, call.receiveResource(codec)),
+                codec,
+                fhirContentType,
+            )
         }
         delete("/{id}") {
-            call.respondFhir(handler.delete(call.smartPrincipal(), call.uuidParameter("id")))
+            call.respondFhir(
+                handler.delete(call.smartPrincipal(), call.uuidParameter("id")),
+                codec,
+                fhirContentType,
+            )
         }
     }
+    fhirCreateRoute(handler, codec, fhirContentType)
 }
+
+fun Route.fhirCreateRoute(
+    handler: FhirResourceHandler,
+    codec: FhirCodec,
+    fhirContentType: ContentType,
+) {
+    post("/fhir/${handler.resourceType}") {
+        val principal = call.smartPrincipal().requireScope(handler.resourceType, Interaction.CREATE)
+        call.respondFhir(
+            handler.create(principal, call.receiveResource(codec)),
+            codec,
+            fhirContentType,
+        )
+    }
+}
+
+private suspend fun ApplicationCall.respondFhir(
+    result: FhirResult,
+    codec: FhirCodec,
+    fhirContentType: ContentType,
+) {
+    result.location?.let { response.header(HttpHeaders.Location, it) }
+    val resource = result.resource ?: return respond(result.status)
+    respondText(codec.encode(resource), fhirContentType, result.status)
+}
+
+private suspend fun ApplicationCall.receiveResource(codec: FhirCodec): Resource =
+    codec.decode(receiveBoundedText())
 
 private fun ApplicationCall.smartPrincipal(): SmartPrincipal = principal<SmartPrincipal>()!!

@@ -4,6 +4,7 @@ import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import no.nav.helse.fhir.notFound
 import no.nav.helse.fhir.organizationId
 import no.nav.helse.fhir.security.clinicalOrgNumber
 import no.nav.helse.fhir.security.requireSystemScopeIfSystemContext
@@ -20,7 +21,7 @@ fun Route.organizationRoutes(
             val organizationId = call.organizationId()
             val organization =
                 organizationService.getOrganization(organizationId, principal.clinicalOrgNumber())
-                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                    ?: notFound("Organization", organizationId.value)
             call.respondText(fhirR4Json.encodeToString(organization), fhirContentType)
         }
     }

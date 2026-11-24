@@ -17,6 +17,7 @@ import no.nav.helse.fhir.documentreference.DocumentReferenceService
 import no.nav.helse.fhir.encounter.EncounterId
 import no.nav.helse.fhir.encounter.EncounterService
 import no.nav.helse.fhir.encounter.encounterRoutes
+import no.nav.helse.fhir.observation.ObservationHandler
 import no.nav.helse.fhir.observation.ObservationId
 import no.nav.helse.fhir.observation.ObservationService
 import no.nav.helse.fhir.observation.observationRoutes
@@ -55,6 +56,7 @@ fun Route.fhirRoutes() {
     val codec = FhirCodec(fhirJson)
     val documentReferenceHandler =
         DocumentReferenceHandler(documentReferenceService, environment.smart.fhirServerUrl)
+    val observationHandler = ObservationHandler(observationService, environment.smart.fhirServerUrl)
     val questionnaireResponseHandler =
         QuestionnaireResponseHandler(questionnaireResponseService, environment.smart.fhirServerUrl)
 
@@ -62,12 +64,8 @@ fun Route.fhirRoutes() {
     authenticate("smart-access-token") {
         conditionRoutes(conditionService, fhirJson, fhirContentType)
         encounterRoutes(encounterService, fhirJson, fhirContentType)
-        observationRoutes(
-            observationService,
-            fhirJson,
-            fhirContentType,
-            environment.smart.fhirServerUrl,
-        )
+        observationRoutes(observationService, fhirJson, fhirContentType)
+        fhirCreateRoute(observationHandler, codec, fhirContentType)
         organizationRoutes(organizationService, fhirJson, fhirContentType)
         patientRoutes(patientService, fhirJson, fhirContentType)
         pracitionerRoutes(practitionerService, fhirJson, fhirContentType)
@@ -75,7 +73,9 @@ fun Route.fhirRoutes() {
         fhirResourceRoutes(documentReferenceHandler, codec, fhirContentType)
         fhirResourceRoutes(questionnaireResponseHandler, codec, fhirContentType)
         fhirBatchRoutes(
-            FhirBatchProcessor(listOf(documentReferenceHandler, questionnaireResponseHandler)),
+            FhirBatchProcessor(
+                listOf(documentReferenceHandler, observationHandler, questionnaireResponseHandler)
+            ),
             codec,
             fhirContentType,
         )

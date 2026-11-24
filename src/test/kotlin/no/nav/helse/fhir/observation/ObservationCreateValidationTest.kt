@@ -24,6 +24,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toKotlinLocalDateTime
+import no.nav.helse.fhir.FhirRequestException
 import org.junit.Test
 
 class ObservationCreateValidationTest {
@@ -118,9 +119,7 @@ class ObservationCreateValidationTest {
         val observation = validObservation(status = null)
 
         val exception =
-            assertFailsWith<InvalidObservationException> {
-                observation.toCreateMeasurementRequest()
-            }
+            assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
         assertEquals(OperationOutcome.IssueType.Code_Invalid, exception.issueType)
     }
 
@@ -128,7 +127,7 @@ class ObservationCreateValidationTest {
     fun `toCreateMeasurementRequest rejects zero codings`() {
         val observation = validObservation(coding = emptyList())
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -150,7 +149,7 @@ class ObservationCreateValidationTest {
                     )
             )
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -168,9 +167,7 @@ class ObservationCreateValidationTest {
             )
 
         val exception =
-            assertFailsWith<InvalidObservationException> {
-                observation.toCreateMeasurementRequest()
-            }
+            assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
         assertEquals(OperationOutcome.IssueType.Value, exception.issueType)
     }
 
@@ -178,28 +175,28 @@ class ObservationCreateValidationTest {
     fun `toCreateMeasurementRequest rejects a missing subject`() {
         val observation = validObservation(subjectReference = null)
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
     fun `toCreateMeasurementRequest rejects a subject reference to the wrong resource type`() {
         val observation = validObservation(subjectReference = "Group/${Uuid.generateV4()}")
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
     fun `toCreateMeasurementRequest rejects a subject reference with a malformed UUID`() {
         val observation = validObservation(subjectReference = "Patient/not-a-uuid")
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
     fun `toCreateMeasurementRequest rejects a missing encounter`() {
         val observation = validObservation(encounterReference = null)
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -213,7 +210,7 @@ class ObservationCreateValidationTest {
                     )
             )
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -223,14 +220,14 @@ class ObservationCreateValidationTest {
                 performer = listOf(Reference(reference = FhirString(value = "Organization/1")))
             )
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
     fun `toCreateMeasurementRequest rejects a missing effective`() {
         val observation = validObservation(effective = null)
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -253,7 +250,7 @@ class ObservationCreateValidationTest {
                     )
             )
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -266,7 +263,7 @@ class ObservationCreateValidationTest {
                     )
             )
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -285,7 +282,7 @@ class ObservationCreateValidationTest {
                     )
             )
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -294,9 +291,7 @@ class ObservationCreateValidationTest {
             validObservation(value = Observation.Value.String(FhirString(value = "37,2")))
 
         val exception =
-            assertFailsWith<InvalidObservationException> {
-                observation.toCreateMeasurementRequest()
-            }
+            assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
         assertEquals(OperationOutcome.IssueType.Not_Supported, exception.issueType)
     }
 
@@ -304,7 +299,7 @@ class ObservationCreateValidationTest {
     fun `toCreateMeasurementRequest rejects a missing value`() {
         val observation = validObservation(value = null)
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     @Test
@@ -329,9 +324,7 @@ class ObservationCreateValidationTest {
             )
 
         val exception =
-            assertFailsWith<InvalidObservationException> {
-                observation.toCreateMeasurementRequest()
-            }
+            assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
         assertEquals(OperationOutcome.IssueType.Value, exception.issueType)
     }
 
@@ -358,7 +351,7 @@ class ObservationCreateValidationTest {
                     )
             )
 
-        assertFailsWith<InvalidObservationException> { observation.toCreateMeasurementRequest() }
+        assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
     }
 
     private fun observationWithValue(value: String) =
@@ -380,14 +373,14 @@ class ObservationCreateValidationTest {
 
     @Test
     fun `toCreateMeasurementRequest rejects more than four decimals instead of rounding them`() {
-        assertFailsWith<InvalidObservationException> {
+        assertFailsWith<FhirRequestException> {
             observationWithValue("37.12345").toCreateMeasurementRequest()
         }
     }
 
     @Test
     fun `toCreateMeasurementRequest rejects more than eight integer digits`() {
-        assertFailsWith<InvalidObservationException> {
+        assertFailsWith<FhirRequestException> {
             observationWithValue("123456789").toCreateMeasurementRequest()
         }
     }
@@ -431,9 +424,7 @@ class ObservationCreateValidationTest {
             )
 
         val exception =
-            assertFailsWith<InvalidObservationException> {
-                observation.toCreateMeasurementRequest()
-            }
+            assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
         assertEquals(OperationOutcome.IssueType.Not_Supported, exception.issueType)
     }
 
@@ -458,9 +449,7 @@ class ObservationCreateValidationTest {
             )
 
         val exception =
-            assertFailsWith<InvalidObservationException> {
-                observation.toCreateMeasurementRequest()
-            }
+            assertFailsWith<FhirRequestException> { observation.toCreateMeasurementRequest() }
         assertEquals(OperationOutcome.IssueType.Not_Supported, exception.issueType)
     }
 }

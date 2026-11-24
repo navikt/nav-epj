@@ -2,6 +2,7 @@ package no.nav.helse.fhir.practitionerrole
 
 import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
+import io.ktor.server.plugins.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import no.nav.helse.fhir.security.clinicalOrgNumber
@@ -17,10 +18,7 @@ fun Route.practitionerRoleRoutes(
         get("/PractitionerRole") {
             val practitionerRef =
                 call.parameters["practitioner"]
-                    ?: return@get call.respond(
-                        HttpStatusCode.BadRequest,
-                        "missing practitioner parameter",
-                    )
+                    ?: throw BadRequestException("Mangler parameteren 'practitioner'")
             val principal = call.requireFhirScope("PractitionerRole", Interaction.SEARCH)
 
             val hpr = practitionerRef.substringAfterLast('/')

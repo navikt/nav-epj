@@ -15,7 +15,6 @@ import com.google.fhir.model.r4.Reference
 import com.google.fhir.model.r4.Uri
 import com.ionspin.kotlin.bignum.decimal.toBigDecimal
 import java.math.BigDecimal
-import kotlin.uuid.Uuid
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toKotlinLocalDateTime
@@ -28,6 +27,8 @@ import no.nav.helse.ehr.measurement.MeasurementStatus
 import no.nav.helse.ehr.patient.PatientId
 import no.nav.helse.ehr.practitioner.PractitionerHpr
 import no.nav.helse.fhir.encounter.EncounterId
+import no.nav.helse.fhir.invalidResource
+import no.nav.helse.fhir.parseReferenceId
 import no.nav.helse.fhir.patient.PatientInputId
 
 private const val LOINC_SYSTEM = "http://loinc.org"
@@ -36,14 +37,6 @@ private const val MEASUREMENT_MAX_DECIMALS = 4
 private const val MEASUREMENT_MAX_INTEGER_DIGITS = 8
 
 private const val UCUM_SYSTEM = "http://unitsofmeasure.org"
-
-/**
- * Raised when an incoming Observation does not fit the narrow scalar shape backed by [Measurement].
- * Carries the FHIR [OperationOutcome.IssueType] so the route can turn it into a matching
- * OperationOutcome without re-deriving the classification.
- */
-class InvalidObservationException(val issueType: OperationOutcome.IssueType, message: String) :
-    RuntimeException(message)
 
 class ObservationService(val measurementService: MeasurementService) {
 
@@ -163,7 +156,7 @@ private fun Observation.ObservationStatus.toMeasurementStatus(): MeasurementStat
     }
 
 private fun invalid(issueType: OperationOutcome.IssueType, message: String): Nothing =
-    throw InvalidObservationException(issueType, message)
+    invalidResource(issueType, message)
 
 /**
  * Validates and maps an incoming create request to the narrow scalar shape backed by [Measurement].
@@ -204,9 +197,10 @@ fun Observation.toCreateMeasurementRequest(): CreateMeasurementRequest {
                 "Observation.code.coding.display er påkrevd",
             )
 
-    val patientId = parseReferenceId(this.subject?.reference?.value, "Patient", "subject")
+    val patientId =
+        parseReferenceId(this.subject?.reference?.value, "Patient", "Observation", "subject")
     val consultationId =
-        parseReferenceId(this.encounter?.reference?.value, "Encounter", "encounter")
+        parseReferenceId(this.encounter?.reference?.value, "Encounter", "Observation", "encounter")
     val hpr = parsePerformer(this.performer)
     val effectiveAt = parseEffectiveDateTime(this.effective)
 
@@ -275,27 +269,6 @@ fun Observation.toCreateMeasurementRequest(): CreateMeasurementRequest {
         effectiveAt = effectiveAt,
         status = status,
     )
-}
-
-private fun parseReferenceId(reference: String?, resourceType: String, field: String): Uuid {
-    val prefix = "$resourceType/"
-    if (reference == null) {
-        invalid(OperationOutcome.IssueType.Required, "Observation.$field er påkrevd")
-    }
-    if (!reference.startsWith(prefix)) {
-        invalid(
-            OperationOutcome.IssueType.Invalid,
-            "Observation.$field.reference må starte med '$prefix'",
-        )
-    }
-    return try {
-        Uuid.parse(reference.removePrefix(prefix))
-    } catch (exception: IllegalArgumentException) {
-        invalid(
-            OperationOutcome.IssueType.Invalid,
-            "Observation.$field.reference er ikke en gyldig UUID: ${exception.message}",
-        )
-    }
 }
 
 private fun parsePerformer(performer: List<Reference>): PractitionerHpr? {

@@ -10,6 +10,7 @@ import no.nav.helse.core.utils.ClinicalDocumentWriteNotAllowedException
 import no.nav.helse.core.utils.ConsultationBelongsToOtherPatientException
 import no.nav.helse.core.utils.ConsultationNotFoundException
 import no.nav.helse.core.utils.DuplicateClinicalNoteException
+import no.nav.helse.core.utils.DuplicateMeasurementException
 import no.nav.helse.fhir.security.InsufficientScopeException
 import no.nav.helse.fhir.security.OrganizationContextMissingException
 import no.nav.helse.fhir.security.PatientMismatchException
@@ -54,7 +55,7 @@ private fun SmartPrincipal.canWrite(
     hasScope(resourceType, interaction) &&
         permitsPatient(resourceType, interaction, patientId.toString())
 
-fun notFound(resourceType: String, id: Uuid): Nothing =
+fun notFound(resourceType: String, id: Any): Nothing =
     fhirFailure(
         HttpStatusCode.NotFound,
         OperationOutcome.IssueType.Not_Found,
@@ -112,6 +113,12 @@ fun Exception.toDomainFailure(): FhirRequestException? =
             FhirRequestException(
                 HttpStatusCode.BadRequest,
                 OperationOutcome.IssueType.Invalid,
+                message.orEmpty(),
+            )
+        is DuplicateMeasurementException ->
+            FhirRequestException(
+                HttpStatusCode.Conflict,
+                OperationOutcome.IssueType.Duplicate,
                 message.orEmpty(),
             )
         is DuplicateClinicalNoteException ->

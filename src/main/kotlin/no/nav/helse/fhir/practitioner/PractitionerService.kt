@@ -18,19 +18,10 @@ class PractitionerService(val practitionerService: EhrPractitionerService) {
         return practitioner.toPractitioner()
     }
 
-    fun Practitioner.toPractitioner(): FhirPractitioner {
-        val givenNames =
-            listOf(
-                com.google.fhir.model.r4.String(value = this.name.split(' ').first())
-            ) // TODO get dynamically
-        val familyName =
-            com.google.fhir.model.r4.String(
-                value = this.name.split(' ').last()
-            ) // TODO get dynamically
-
-        return FhirPractitioner(
+    fun Practitioner.toPractitioner(): FhirPractitioner =
+        FhirPractitioner(
             id = this.hpr.value,
-            name = listOf(HumanName(family = familyName, given = givenNames)),
+            name = listOf(HumanName(text = com.google.fhir.model.r4.String(value = this.name))),
             meta =
                 Meta(
                     profile =
@@ -49,5 +40,4 @@ class PractitionerService(val practitionerService: EhrPractitionerService) {
                     )
                 ),
         )
-    }
 }

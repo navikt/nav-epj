@@ -3,6 +3,7 @@ package no.nav.helse.plugins
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import io.ktor.server.plugins.*
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
 import kotlin.test.assertEquals
@@ -32,6 +33,7 @@ class StatusPagesAuthorizationTest {
                 for (prefix in listOf("/fhir", "/fhirish", "/api")) {
                     failingGet("$prefix/scope", ::insufficientScope)
                     failingGet("$prefix/mismatch") { PatientMismatchException("DocumentReference") }
+                    failingGet("$prefix/bad") { BadRequestException("Mangler parameteren 'x'") }
                 }
             }
         }
@@ -100,6 +102,22 @@ class StatusPagesAuthorizationTest {
             assertPlainText(scope, HttpStatusCode.Forbidden, insufficientText)
             assertTrue(scope.headers[wwwAuthenticate]!!.contains("insufficient_scope"))
             assertPlainText(client.get("$prefix/mismatch"), HttpStatusCode.NotFound, "Not found")
+            assertPlainText(
+                client.get("$prefix/bad"),
+                HttpStatusCode.BadRequest,
+                "Mangler parameteren 'x'",
+            )
         }
+    }
+
+    @Test
+    fun `bad requests under fhir are an OperationOutcome`() = testApplication {
+        setup()
+        assertOutcome(
+            client.get("/fhir/bad"),
+            HttpStatusCode.BadRequest,
+            "invalid",
+            "Mangler parameteren 'x'",
+        )
     }
 }

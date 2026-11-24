@@ -24,7 +24,11 @@ import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import no.nav.helse.fhir.FhirBatchProcessor
+import no.nav.helse.fhir.FhirCodec
 import no.nav.helse.fhir.encounter.EncounterId
+import no.nav.helse.fhir.fhirBatchRoutes
+import no.nav.helse.fhir.fhirCreateRoute
 import no.nav.helse.fhir.patient.PatientInputId
 import no.nav.helse.plugins.configureStatusPages
 import no.nav.helse.smart.security.Interaction
@@ -94,7 +98,11 @@ class ObservationRoutesTest {
             }
             routing {
                 authenticate("smart-access-token") {
-                    observationRoutes(observationService, fhirJson, fhirContentType, fhirServerUrl)
+                    observationRoutes(observationService, fhirJson, fhirContentType)
+                    val handler = ObservationHandler(observationService, fhirServerUrl)
+                    val codec = FhirCodec(fhirJson)
+                    fhirCreateRoute(handler, codec, fhirContentType)
+                    fhirBatchRoutes(FhirBatchProcessor(listOf(handler)), codec, fhirContentType)
                 }
             }
         }
@@ -546,6 +554,42 @@ class ObservationRoutesTest {
                 }
 
             assertEquals(HttpStatusCode.Conflict, response.status)
+        }
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    @Test
+    fun `a batch creates Observations and maps failures per entry without exposing reads`() {
+        val patientId = Uuid.generateV4()
+        val generatedId = Uuid.generateV4()
+        coEvery { observationService.createObservation(any(), DEFAULT_ORG_NUMBER) } returnsMany
+            listOf(sampleObservation(generatedId.toString(), patientId.toString())) andThenThrows
+            no.nav.helse.core.utils.DuplicateMeasurementException()
+        val create = validCreateBody(patientId = patientId)
+        val batch =
+            """{"resourceType":"Bundle","type":"batch","entry":[
+                {"resource":$create,"request":{"method":"POST","url":"Observation"}},
+                {"resource":$create,"request":{"method":"POST","url":"Observation"}},
+                {"request":{"method":"GET","url":"Observation/$generatedId"}}
+            ]}"""
+
+        testApp(scopes = createScope(), boundPatient = patientId.toString()) {
+            val response =
+                post("/fhir") {
+                    contentType(fhirContentType)
+                    setBody(batch)
+                }
+
+            assertEquals(HttpStatusCode.OK, response.status)
+            val bundle = fhirJson.decodeFromString(response.bodyAsText()) as Bundle
+            assertEquals(
+                listOf("201 Created", "409 Conflict", "405 Method Not Allowed"),
+                bundle.entry.map { it.response?.status?.value },
+            )
+            assertEquals(
+                "$fhirServerUrl/Observation/$generatedId",
+                bundle.entry[0].response?.location?.value,
+            )
         }
     }
 

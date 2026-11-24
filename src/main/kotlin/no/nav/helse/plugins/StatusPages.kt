@@ -25,6 +25,7 @@ import no.nav.helse.fhir.operationOutcome
 import no.nav.helse.fhir.security.InsufficientScopeException
 import no.nav.helse.fhir.security.OrganizationContextMissingException
 import no.nav.helse.fhir.security.PatientMismatchException
+import no.nav.helse.fhir.toFhirFailure
 
 fun Application.configureStatusPages() {
     val log = logger()
@@ -81,44 +82,27 @@ fun Application.configureStatusPages() {
             call.respondText(text = "Pasienten finnes allerede", status = HttpStatusCode.Conflict)
         }
         exception<OrganizationContextMissingException> { call, cause ->
-            call.respondAuthorizationFailure(
-                status = HttpStatusCode.Forbidden,
-                issueType = OperationOutcome.IssueType.Forbidden,
-                text = cause.message ?: "Forbidden",
-            )
+            call.respondFailure(cause.toFhirFailure()!!)
         }
         exception<InsufficientScopeException> { call, cause ->
             call.response.header(
                 HttpHeaders.WWWAuthenticate,
                 "Bearer error=\"insufficient_scope\", scope=\"${cause.resourceType}.${cause.interaction.code}\"",
             )
-            call.respondAuthorizationFailure(
-                status = HttpStatusCode.Forbidden,
-                issueType = OperationOutcome.IssueType.Forbidden,
-                text = cause.message ?: "Forbidden",
-            )
+            call.respondFailure(cause.toFhirFailure()!!)
         }
         exception<PatientMismatchException> { call, cause ->
-            call.respondAuthorizationFailure(
-                status = HttpStatusCode.NotFound,
-                issueType = OperationOutcome.IssueType.Not_Found,
-                text = "Not found",
-            )
+            call.respondFailure(cause.toFhirFailure()!!)
         }
-        exception<FhirRequestException> { call, cause ->
-            call.respondText(
-                fhirR4Json.encodeToString(
-                    operationOutcome(cause.issueType, cause.message.orEmpty())
-                ),
-                fhirContentType,
-                cause.status,
-            )
-        }
+        exception<FhirRequestException> { call, cause -> call.respondOperationOutcome(cause) }
         exception<BadRequestException> { call, cause ->
-            call.respondText(
-                text = cause.message ?: "Ugyldig forespørsel",
-                status = HttpStatusCode.BadRequest,
-            )
+            val failure =
+                FhirRequestException(
+                    HttpStatusCode.BadRequest,
+                    OperationOutcome.IssueType.Invalid,
+                    cause.message ?: "Ugyldig forespørsel",
+                )
+            call.respondFailure(failure)
         }
         exception<PatientCreationException> { call, cause ->
             log.error("Pasient ble ikke opprettet", cause)
@@ -145,12 +129,12 @@ private fun ApplicationCall.isFhirPath(): Boolean {
     return path == "/fhir" || path.startsWith("/fhir/")
 }
 
-private suspend fun ApplicationCall.respondAuthorizationFailure(
-    status: HttpStatusCode,
-    issueType: OperationOutcome.IssueType,
-    text: String,
-) {
-    if (!isFhirPath()) return respondText(text = text, status = status)
-    val outcome = operationOutcome(issueType, text)
-    respondText(fhirR4Json.encodeToString(outcome), fhirContentType, status)
+private suspend fun ApplicationCall.respondOperationOutcome(failure: FhirRequestException) {
+    val outcome = operationOutcome(failure.issueType, failure.message.orEmpty())
+    respondText(fhirR4Json.encodeToString(outcome), fhirContentType, failure.status)
+}
+
+private suspend fun ApplicationCall.respondFailure(failure: FhirRequestException) {
+    if (isFhirPath()) return respondOperationOutcome(failure)
+    respondText(text = failure.message.orEmpty(), status = failure.status)
 }

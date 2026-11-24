@@ -4,6 +4,7 @@ import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import no.nav.helse.fhir.notFound
 import no.nav.helse.fhir.practitionerId
 import no.nav.helse.fhir.security.requireFhirScopeOrFhirUserSelf
 import no.nav.helse.smart.security.Interaction
@@ -24,7 +25,7 @@ fun Route.pracitionerRoutes(
 
             val practitioner =
                 practitionerService.getPractitioner(practitionerId)
-                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                    ?: notFound("Practitioner", practitionerId.value)
             call.respondText(fhirR4Json.encodeToString(practitioner), fhirContentType)
         }
     }

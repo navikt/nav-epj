@@ -50,7 +50,8 @@ DocumentReference.
 ### Independent batch writes
 
 `POST /fhir` (also `/fhir/`) accepts a Bundle with `type=batch` for DocumentReference and
-QuestionnaireResponse GET, POST, PUT and DELETE entries. Each entry uses a
+QuestionnaireResponse GET, POST, PUT and DELETE entries. It also accepts POST entries
+for Observation, which has no other batch operation. Each entry uses a
 relative resource URL and undergoes the same scope, patient and organisation
 checks as a direct request. The response is a `batch-response` Bundle with a
 status for each entry. Failed entries also carry an OperationOutcome.

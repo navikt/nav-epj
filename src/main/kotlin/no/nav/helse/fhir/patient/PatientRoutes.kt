@@ -5,6 +5,7 @@ import io.ktor.http.*
 import io.ktor.server.plugins.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import no.nav.helse.fhir.notFound
 import no.nav.helse.fhir.patientInputId
 import no.nav.helse.fhir.security.permitsPatient
 import no.nav.helse.fhir.security.requireFhirScope
@@ -23,8 +24,7 @@ fun Route.patientRoutes(
             val principal = call.requireFhirScope("Patient", Interaction.READ)
             principal.requirePatientMatch("Patient", Interaction.READ, id.value.toString())
 
-            val patient =
-                patientService.getPatient(id) ?: return@get call.respond(HttpStatusCode.NotFound)
+            val patient = patientService.getPatient(id) ?: notFound("Patient", id.value)
             call.respondText(fhirR4Json.encodeToString(patient), fhirContentType)
         }
         get("/Patient") {

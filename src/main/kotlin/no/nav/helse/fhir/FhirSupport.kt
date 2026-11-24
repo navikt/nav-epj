@@ -29,15 +29,24 @@ class FhirResult(
 interface FhirResourceHandler {
     val resourceType: String
 
-    suspend fun read(principal: SmartPrincipal, id: Uuid): FhirResult
+    suspend fun read(principal: SmartPrincipal, id: Uuid): FhirResult = unsupported()
 
-    suspend fun search(principal: SmartPrincipal, parameters: Parameters): FhirResult
+    suspend fun search(principal: SmartPrincipal, parameters: Parameters): FhirResult =
+        unsupported()
 
-    suspend fun create(principal: SmartPrincipal, resource: Resource): FhirResult
+    suspend fun create(principal: SmartPrincipal, resource: Resource): FhirResult = unsupported()
 
-    suspend fun update(principal: SmartPrincipal, id: Uuid, resource: Resource): FhirResult
+    suspend fun update(principal: SmartPrincipal, id: Uuid, resource: Resource): FhirResult =
+        unsupported()
 
-    suspend fun delete(principal: SmartPrincipal, id: Uuid): FhirResult
+    suspend fun delete(principal: SmartPrincipal, id: Uuid): FhirResult = unsupported()
+
+    private fun unsupported(): Nothing =
+        fhirFailure(
+            HttpStatusCode.MethodNotAllowed,
+            OperationOutcome.IssueType.Not_Supported,
+            "Operasjonen støttes ikke for $resourceType",
+        )
 }
 
 fun fhirFailure(

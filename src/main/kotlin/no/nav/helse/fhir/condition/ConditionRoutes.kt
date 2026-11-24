@@ -3,6 +3,7 @@ package no.nav.helse.fhir.condition
 import com.google.fhir.model.r4.Condition
 import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
+import io.ktor.server.plugins.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import no.nav.helse.fhir.encounterReferenceId
@@ -62,7 +63,8 @@ fun Route.conditionRoutes(
                         }
                         bundle
                     }
-                    else -> return@get call.respond(HttpStatusCode.BadRequest)
+                    else ->
+                        throw BadRequestException("Mangler parameteren 'subject' eller 'encounter'")
                 }
             call.respondText(fhirR4Json.encodeToString(conditions), fhirContentType)
         }
