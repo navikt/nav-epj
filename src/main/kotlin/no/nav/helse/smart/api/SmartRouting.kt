@@ -129,14 +129,6 @@ fun Application.configureSmartRouting() {
                                 "missing redirect_uri",
                             )
 
-                    val state =
-                        query["state"]
-                            ?: return@get rejectDirect(HttpStatusCode.BadRequest, "missing state")
-
-                    val scope =
-                        query["scope"]
-                            ?: return@get rejectMissingViaRedirect(redirectUri, state, "scope")
-
                     val clientId =
                         query["client_id"]
                             ?: return@get rejectDirect(
@@ -156,6 +148,14 @@ fun Application.configureSmartRouting() {
                             "The given redirect uri $redirectUri is not permitted for $clientId",
                         )
                     }
+
+                    val state =
+                        query["state"]
+                            ?: return@get rejectDirect(HttpStatusCode.BadRequest, "missing state")
+
+                    val scope =
+                        query["scope"]
+                            ?: return@get rejectMissingViaRedirect(redirectUri, state, "scope")
 
                     val launchId =
                         query["launch"]
@@ -278,7 +278,14 @@ fun Application.configureSmartRouting() {
                             codeChallenge = codeChallenge,
                         ),
                     )
-                    call.respondRedirect("$redirectUri?code=$code&state=$state")
+                    call.respondRedirect(
+                        URLBuilder(redirectUri)
+                            .apply {
+                                parameters.append("code", code)
+                                parameters.append("state", state)
+                            }
+                            .buildString()
+                    )
                 }
             }
         }

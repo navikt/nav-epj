@@ -346,13 +346,13 @@ class AppRoutesTest : WithValkey() {
         assertEquals("NO_ACTIVE_PATIENT", tree(response.bodyAsText())["code"])
     }
 
-    private suspend fun HttpClient.authorize(launchId: String) =
+    private suspend fun HttpClient.authorize(launchId: String, state: String = "s") =
         noRedirects().get("/oidc/authorize") {
             parameter("response_type", "code")
             parameter("client_id", "syk-inn")
             parameter("redirect_uri", "https://sykmelding.test/callback")
             parameter("scope", "openid launch")
-            parameter("state", "s")
+            parameter("state", state)
             parameter("aud", ISS)
             parameter("launch", launchId)
             parameter("code_challenge", "challenge")
@@ -366,6 +366,30 @@ class AppRoutesTest : WithValkey() {
         val response = authorize("launch-same-org")
 
         assertTrue(response.headers[HttpHeaders.Location].orEmpty().contains("code="))
+    }
+
+    @Test
+    fun `authorize encodes state in the success redirect`() = testApp {
+        valkeyService.saveLaunchContext("launch-state", LaunchContext("p", "e", HPR, ORG))
+
+        val response = authorize("launch-state", state = "a b&c=d")
+
+        val location = Url(response.headers[HttpHeaders.Location].orEmpty())
+        assertEquals("a b&c=d", location.parameters["state"])
+        assertEquals(setOf("code", "state"), location.parameters.names())
+    }
+
+    @Test
+    fun `authorize without scope does not redirect to an unregistered redirect uri`() = testApp {
+        val response =
+            noRedirects().get("/oidc/authorize") {
+                parameter("client_id", "syk-inn")
+                parameter("redirect_uri", "https://evil.test/callback")
+                parameter("state", "s")
+            }
+
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertNull(response.headers[HttpHeaders.Location])
     }
 
     @Test
