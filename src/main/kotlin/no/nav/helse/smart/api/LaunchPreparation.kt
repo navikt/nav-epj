@@ -25,9 +25,7 @@ sealed interface LaunchPreparation {
 
     data object NoActiveEncounter : LaunchPreparation
 
-    data object PatientWithoutId : LaunchPreparation
-
-    data object EncounterWithoutId : LaunchPreparation
+    data object MissingResourceId : LaunchPreparation
 }
 
 fun buildLaunchUrl(launchUri: String, iss: String, launchId: String): String =
@@ -89,8 +87,7 @@ class LaunchPreparer(
         val encounterId = encounter.id
 
         return when {
-            patientId == null -> LaunchPreparation.PatientWithoutId
-            encounterId == null -> LaunchPreparation.EncounterWithoutId
+            patientId == null || encounterId == null -> LaunchPreparation.MissingResourceId
             else ->
                 LaunchPreparation.Ready(saveLaunchContext(patientId, encounterId, hpr, orgNumber))
         }

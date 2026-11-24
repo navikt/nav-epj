@@ -105,8 +105,7 @@ fun Route.appRoutes(
                         LaunchErrorCode.NO_ACTIVE_ENCOUNTER,
                         "Found no active encounter for patient",
                     )
-                LaunchPreparation.PatientWithoutId,
-                LaunchPreparation.EncounterWithoutId ->
+                LaunchPreparation.MissingResourceId ->
                     call.respond(HttpStatusCode.InternalServerError)
             }
         }
