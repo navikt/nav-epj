@@ -96,7 +96,9 @@ quota.
 
 ## Measurements
 
-`POST /fhir/Observation` requires a create scope such as `patient/Observation.c`.
+`POST /fhir/Observation` requires a create scope such as `patient/Observation.c`. Observation is
+created only through a direct POST or a POST entry in a batch. There is no PUT or DELETE, directly
+or in a batch, and read and search remain available as GET.
 The supported request shape has:
 
 - Exactly one LOINC coding with code and display.

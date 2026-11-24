@@ -155,9 +155,6 @@ private fun Observation.ObservationStatus.toMeasurementStatus(): MeasurementStat
         Observation.ObservationStatus.Unknown -> MeasurementStatus.UNKNOWN
     }
 
-private fun invalid(issueType: OperationOutcome.IssueType, message: String): Nothing =
-    invalidResource(issueType, message)
-
 /**
  * Validates and maps an incoming create request to the narrow scalar shape backed by [Measurement].
  * The client-supplied `id`, if any, is intentionally never read here: create always assigns a
@@ -168,31 +165,34 @@ fun Observation.toCreateMeasurementRequest(): CreateMeasurementRequest {
 
     val status =
         this.status.value?.toMeasurementStatus()
-            ?: invalid(OperationOutcome.IssueType.Code_Invalid, "Observation.status er ugyldig")
+            ?: invalidResource(
+                OperationOutcome.IssueType.Code_Invalid,
+                "Observation.status er ugyldig",
+            )
 
     val codings = this.code.coding
     if (codings.size != 1) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Invalid,
             "Observation.code må inneholde nøyaktig én coding",
         )
     }
     val coding = codings.single()
     if (coding.system?.value != LOINC_SYSTEM) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Value,
             "Observation.code.coding.system må være '$LOINC_SYSTEM'",
         )
     }
     val loincCode =
         coding.code?.value
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Required,
                 "Observation.code.coding.code er påkrevd",
             )
     val loincDisplay =
         coding.display?.value
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Required,
                 "Observation.code.coding.display er påkrevd",
             )
@@ -208,22 +208,25 @@ fun Observation.toCreateMeasurementRequest(): CreateMeasurementRequest {
         when (val value = this.value) {
             is Observation.Value.Quantity -> value.value
             null ->
-                invalid(OperationOutcome.IssueType.Required, "Observation.valueQuantity er påkrevd")
+                invalidResource(
+                    OperationOutcome.IssueType.Required,
+                    "Observation.valueQuantity er påkrevd",
+                )
             else ->
-                invalid(
+                invalidResource(
                     OperationOutcome.IssueType.Not_Supported,
                     "Observation.value støtter kun Quantity, ikke ${value::class.simpleName}",
                 )
         }
     if (quantity.comparator != null) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Invalid,
             "Observation.valueQuantity.comparator støttes ikke",
         )
     }
     val value =
         quantity.value?.value?.let { BigDecimal(it.toPlainString()) }
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Required,
                 "Observation.valueQuantity.value er påkrevd",
             )
@@ -232,27 +235,27 @@ fun Observation.toCreateMeasurementRequest(): CreateMeasurementRequest {
         normalizedValue.scale() > MEASUREMENT_MAX_DECIMALS ||
             normalizedValue.precision() - normalizedValue.scale() > MEASUREMENT_MAX_INTEGER_DIGITS
     ) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Value,
             "Observation.valueQuantity.value støtter maks $MEASUREMENT_MAX_INTEGER_DIGITS " +
                 "heltallssiffer og $MEASUREMENT_MAX_DECIMALS desimaler",
         )
     }
     if (quantity.system?.value != UCUM_SYSTEM) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Value,
             "Observation.valueQuantity.system må være '$UCUM_SYSTEM'",
         )
     }
     val unitCode =
         quantity.code?.value
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Required,
                 "Observation.valueQuantity.code er påkrevd",
             )
     val unitDisplay =
         quantity.unit?.value
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Required,
                 "Observation.valueQuantity.unit er påkrevd",
             )
@@ -274,20 +277,20 @@ fun Observation.toCreateMeasurementRequest(): CreateMeasurementRequest {
 private fun parsePerformer(performer: List<Reference>): PractitionerHpr? {
     if (performer.isEmpty()) return null
     if (performer.size > 1) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Not_Supported,
             "Observation.performer støtter maks én referanse",
         )
     }
     val reference =
         performer.single().reference?.value
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Required,
                 "Observation.performer.reference er påkrevd når performer er oppgitt",
             )
     val prefix = "Practitioner/"
     if (!reference.startsWith(prefix) || reference == prefix) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Not_Supported,
             "Observation.performer støtter kun Practitioner-referanser",
         )
@@ -298,24 +301,27 @@ private fun parsePerformer(performer: List<Reference>): PractitionerHpr? {
 private fun parseEffectiveDateTime(effective: Observation.Effective?): java.time.LocalDateTime {
     val dateTime =
         (effective as? Observation.Effective.DateTime)
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Not_Supported,
                 "Observation.effective må være effectiveDateTime",
             )
     val fhirDateTime =
         dateTime.value.value
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Required,
                 "Observation.effectiveDateTime er påkrevd",
             )
     val dateTimeValue =
         (fhirDateTime as? FhirDateTime.DateTime)
-            ?: invalid(
+            ?: invalidResource(
                 OperationOutcome.IssueType.Invalid,
                 "Observation.effectiveDateTime må inneholde klokkeslett, ikke bare dato",
             )
     if (dateTimeValue.utcOffset != UtcOffset.ZERO) {
-        invalid(OperationOutcome.IssueType.Value, "Observation.effectiveDateTime må være i UTC (Z)")
+        invalidResource(
+            OperationOutcome.IssueType.Value,
+            "Observation.effectiveDateTime må være i UTC (Z)",
+        )
     }
     return dateTimeValue.dateTime.toJavaLocalDateTime()
 }
@@ -347,7 +353,7 @@ private fun rejectUnsupportedFields(observation: Observation) {
         if (observation.modifierExtension.isNotEmpty()) add("modifierExtension")
     }
     if (unsupported.isNotEmpty()) {
-        invalid(
+        invalidResource(
             OperationOutcome.IssueType.Not_Supported,
             "Observation.${unsupported.joinToString(", ")} støttes ikke",
         )

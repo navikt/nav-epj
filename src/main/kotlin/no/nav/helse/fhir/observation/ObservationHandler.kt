@@ -7,8 +7,8 @@ import io.ktor.http.*
 import no.nav.helse.fhir.FhirResourceHandler
 import no.nav.helse.fhir.FhirResult
 import no.nav.helse.fhir.invalidResource
+import no.nav.helse.fhir.requireCreateAccess
 import no.nav.helse.fhir.security.requireClinicalOrgNumber
-import no.nav.helse.fhir.security.requirePatientMatch
 import no.nav.helse.fhir.security.requireScope
 import no.nav.helse.fhir.translatingWriteFailures
 import no.nav.helse.smart.security.Interaction
@@ -31,11 +31,7 @@ class ObservationHandler(
                     "Forespørselen er ikke en Observation",
                 )
         val request = observation.toCreateMeasurementRequest()
-        principal.requirePatientMatch(
-            resourceType,
-            Interaction.CREATE,
-            request.patientId.value.toString(),
-        )
+        principal.requireCreateAccess(resourceType, request.patientId.value)
         val created =
             principal.translatingWriteFailures(resourceType) {
                 service.createObservation(request, principal.requireClinicalOrgNumber())
