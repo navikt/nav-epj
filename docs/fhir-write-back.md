@@ -136,4 +136,3 @@ the [SMART client authentication guide](./smart-client-authentication-guide.md).
   token endpoint authentication and registry configuration.
 - [Frontend testing](../frontend/README.md#testing): real-backend browser
   acceptance for write-back.
-- [Notes](./notes.md): local and environment OAuth configuration.
