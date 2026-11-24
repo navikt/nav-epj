@@ -37,7 +37,6 @@ kotlin {
 repositories {
   mavenCentral()
   google()
-  maven { url = uri("https://jitpack.io") }
   maven { url = uri("https://github-package-registry-mirror.gc.nav.no/cached/maven-release") }
 }
 
@@ -46,17 +45,11 @@ dependencies {
   implementation(ktorLibs.server.auth)
   implementation(ktorLibs.server.auth.jwt)
   implementation(ktorLibs.server.contentNegotiation)
-  implementation(ktorLibs.server.htmlBuilder)
   implementation(ktorLibs.server.netty)
   implementation(ktorLibs.server.config.yaml)
   implementation(ktorLibs.server.callLogging)
-  implementation(ktorLibs.client.core)
-  implementation(ktorLibs.client.cio)
-  implementation(ktorLibs.client.contentNegotiation)
-  implementation(ktorLibs.client.logging)
   implementation(ktorLibs.server.di)
   implementation(ktorLibs.serialization.jackson3)
-  implementation(ktorLibs.server.openapi)
   implementation(ktorLibs.server.cors)
   implementation(ktorLibs.server.statusPages)
   implementation(libs.logback.classic)

@@ -4,12 +4,7 @@ import io.ktor.server.config.*
 import no.nav.helse.smart.security.SmartClient
 import no.nav.helse.smart.security.loadSmartClients
 
-class Environment(
-    val postgres: PostgresConfig,
-    val smart: SmartConfig,
-    val valkey: ValkeyConfig,
-    val ehr: EhrConfig,
-)
+class Environment(val postgres: PostgresConfig, val smart: SmartConfig, val valkey: ValkeyConfig)
 
 data class PostgresConfig(
     val url: String,
@@ -18,8 +13,6 @@ data class PostgresConfig(
     val seedTestdata: Boolean = false,
     val migrationUrl: String = url,
 )
-
-data class EhrConfig(val baseUrl: String)
 
 class SmartConfig(
     val issuerBaseUrl: String,
@@ -64,6 +57,5 @@ fun initEnvironment(config: ApplicationConfig): Environment {
                 username = config.propertyOrNull("valkey.username")?.getString(),
                 password = config.propertyOrNull("valkey.password")?.getString(),
             ),
-        ehr = EhrConfig(baseUrl = config.property("ehr.baseUrl").getString()),
     )
 }

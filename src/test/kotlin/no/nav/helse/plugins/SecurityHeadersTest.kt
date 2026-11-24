@@ -91,7 +91,6 @@ class SecurityHeadersTest {
                         privateKeyJwk = simpleTestEnvironment.smart.privateKeyJwk,
                     ),
                 valkey = simpleTestEnvironment.valkey,
-                ehr = simpleTestEnvironment.ehr,
             )
         application {
             dependencies { provide<Environment> { environment } }

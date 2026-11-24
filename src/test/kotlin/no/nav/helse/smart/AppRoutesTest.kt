@@ -20,7 +20,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import no.nav.helse.core.EhrConfig
 import no.nav.helse.core.Environment
 import no.nav.helse.core.SmartConfig
 import no.nav.helse.core.ValkeyConfig
@@ -116,7 +115,6 @@ class AppRoutesTest : WithValkey() {
                         privateKeyJwk = simpleTestEnvironment.smart.privateKeyJwk,
                     ),
                 valkey = ValkeyConfig("valkey", 8080, false, null, null),
-                ehr = EhrConfig(baseUrl = "testurl"),
             )
         application {
             configureSerialization()

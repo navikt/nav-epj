@@ -24,7 +24,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import no.nav.helse.core.EhrConfig
 import no.nav.helse.core.Environment
 import no.nav.helse.core.SmartConfig
 import no.nav.helse.core.ValkeyConfig
@@ -107,7 +106,6 @@ class ClientCredentialsTokenRouteTest {
                     privateKeyJwk = TEST_PRIVATE_KEY_JWK,
                 ),
             valkey = ValkeyConfig("valkey", 8080, false, null, null),
-            ehr = EhrConfig(baseUrl = "testurl"),
         )
 
     private val valkey =
