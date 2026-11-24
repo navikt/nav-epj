@@ -35,10 +35,8 @@ fun Route.patientRoutes(patientService: PatientService, sessionOrgResolver: Sess
                 val id = call.patientId()
                 val orgNumber = sessionOrgResolver.requireOrgNumber(loggedInUser().hpr)
                 val patient =
-                    patientService.getPatientById(id)?.takeIf {
-                        patientService.isListedAt(id, orgNumber) ||
-                            patientService.hasConsultationAt(id, orgNumber)
-                    } ?: return@get call.respond(HttpStatusCode.NotFound, "Pasient not found")
+                    patientService.getPatientAtOrg(id, orgNumber)
+                        ?: return@get call.respond(HttpStatusCode.NotFound, "Pasient ikke funnet")
                 call.respond(patient)
             }
         }

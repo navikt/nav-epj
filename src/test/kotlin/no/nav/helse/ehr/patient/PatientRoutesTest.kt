@@ -197,34 +197,18 @@ class PatientRoutesTest {
     }
 
     @Test
-    fun `GET patient by id returns a patient listed at the session org`() = testApp {
+    fun `GET patient by id returns a patient at the session org`() = testApp {
         val id = PatientId(Uuid.generateV4())
-        coEvery { patientService.getPatientById(id) } returns
+        coEvery { patientService.getPatientAtOrg(id, "311111116") } returns
             Patient(id, "Kari", "Nordmann", "15068500017")
-        coEvery { patientService.isListedAt(id, "311111116") } returns true
 
         assertEquals(HttpStatusCode.OK, get("/api/patient/${id.value}").status)
     }
 
     @Test
-    fun `GET patient by id returns a patient with consultations at the session org that is no longer listed`() =
-        testApp {
-            val id = PatientId(Uuid.generateV4())
-            coEvery { patientService.getPatientById(id) } returns
-                Patient(id, "Kari", "Nordmann", "15068500017")
-            coEvery { patientService.isListedAt(id, "311111116") } returns false
-            coEvery { patientService.hasConsultationAt(id, "311111116") } returns true
-
-            assertEquals(HttpStatusCode.OK, get("/api/patient/${id.value}").status)
-        }
-
-    @Test
-    fun `GET patient by id returns 404 for a patient not listed at the session org`() = testApp {
+    fun `GET patient by id returns 404 for a patient outside the session org`() = testApp {
         val id = PatientId(Uuid.generateV4())
-        coEvery { patientService.getPatientById(id) } returns
-            Patient(id, "Kari", "Nordmann", "15068500017")
-        coEvery { patientService.isListedAt(id, "311111116") } returns false
-        coEvery { patientService.hasConsultationAt(id, "311111116") } returns false
+        coEvery { patientService.getPatientAtOrg(id, "311111116") } returns null
 
         assertEquals(HttpStatusCode.NotFound, get("/api/patient/${id.value}").status)
     }

@@ -273,8 +273,9 @@ class PatientRepositoryTest : WithPostgresql() {
                 listItems.map { it.patient.id },
             )
             assertEquals(listOf(true, false, false), listItems.map { it.selectable })
-            assertTrue(patientRepository.hasConsultationAt(lapsed.id.value, "311111116"))
-            assertFalse(patientRepository.hasConsultationAt(lapsed.id.value, "311111124"))
+            assertEquals(lapsed.id, patientRepository.findAtOrg(lapsed.id.value, "311111116")?.id)
+            assertEquals(listed.id, patientRepository.findAtOrg(listed.id.value, "311111116")?.id)
+            assertEquals(null, patientRepository.findAtOrg(lapsed.id.value, "311111124"))
         }
 
     @Test

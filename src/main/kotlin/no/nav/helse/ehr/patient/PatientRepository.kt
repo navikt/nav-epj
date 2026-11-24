@@ -20,6 +20,8 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.notInList
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
@@ -128,16 +130,21 @@ class PatientRepository {
                 )
             }
 
-    suspend fun hasConsultationAt(patientId: Uuid, orgNumber: String): Boolean = dbQuery {
-        ConsultationTable.select(ConsultationTable.id)
-            .where { (ConsultationTable.patientId eq patientId) and consultationAtOrg(orgNumber) }
-            .any()
+    suspend fun findAtOrg(patientId: Uuid, orgNumber: String): Patient? = dbQuery {
+        PatientTable.selectAll()
+            .where {
+                (PatientTable.id eq patientId) and
+                    ((PatientTable.id inSubQuery listedPatientIdsAtOrg(orgNumber)) or
+                        (PatientTable.id inSubQuery consultationPatientIdsAtOrg(orgNumber)))
+            }
+            .singleOrNull()
+            ?.toPatient()
     }
 
     private fun consultationPatientIdsAtOrg(orgNumber: String) =
         ConsultationTable.select(ConsultationTable.patientId).where { consultationAtOrg(orgNumber) }
 
-    suspend fun isListedAt(patientId: Uuid, orgNumber: String): Boolean = dbQuery {
+    private fun listedPatientIdsAtOrg(orgNumber: String) =
         FastlegelistePatientTable.join(
                 FastlegelisteTable,
                 JoinType.INNER,
@@ -146,10 +153,11 @@ class PatientRepository {
             )
             .join(ClinicTable, JoinType.INNER, FastlegelisteTable.clinicId, ClinicTable.id)
             .select(FastlegelistePatientTable.patientId)
-            .where {
-                (FastlegelistePatientTable.patientId eq patientId) and
-                    (ClinicTable.orgNumber eq orgNumber)
-            }
+            .where { ClinicTable.orgNumber eq orgNumber }
+
+    suspend fun isListedAt(patientId: Uuid, orgNumber: String): Boolean = dbQuery {
+        listedPatientIdsAtOrg(orgNumber)
+            .andWhere { FastlegelistePatientTable.patientId eq patientId }
             .any()
     }
 
