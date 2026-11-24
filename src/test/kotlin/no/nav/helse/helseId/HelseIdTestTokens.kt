@@ -14,12 +14,14 @@ import java.util.Date
 
 object HelseIdTestTokens {
     const val ISSUER = "https://helseid-sts.test.nhn.no"
+    const val CLIENT_ID = "wonderwall-client"
     private const val KID = "23AAF565A131CE4F1C3B324218DA49BB4A8548AD"
     private val key: RSAKey = RSAKeyGenerator(2048).keyID(KID).generate()
 
     fun verifier() =
         HelseIdTokenVerifier(
             issuer = ISSUER,
+            expectedClientId = CLIENT_ID,
             jwkSource =
                 ImmutableJWKSet(
                     JWKSet(
@@ -31,12 +33,17 @@ object HelseIdTestTokens {
                 ),
         )
 
-    fun accessToken(alg: JWSAlgorithm = JWSAlgorithm.RS256, iss: String = ISSUER): String =
+    fun accessToken(
+        alg: JWSAlgorithm = JWSAlgorithm.RS256,
+        iss: String = ISSUER,
+        clientId: String? = CLIENT_ID,
+    ): String =
         SignedJWT(
                 JWSHeader.Builder(alg).keyID(KID).type(JOSEObjectType("at+jwt")).build(),
                 JWTClaimsSet.Builder()
                     .issuer(iss)
                     .subject("someone")
+                    .apply { clientId?.let { claim("client_id", it) } }
                     .expirationTime(Date(System.currentTimeMillis() + 60_000))
                     .build(),
             )

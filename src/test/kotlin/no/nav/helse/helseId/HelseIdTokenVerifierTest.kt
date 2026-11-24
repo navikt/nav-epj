@@ -24,4 +24,14 @@ class HelseIdTokenVerifierTest {
     fun `rejects token from another issuer`() = runTest {
         assertNull(verifier.verify(accessToken(iss = "https://evil.example")))
     }
+
+    @Test
+    fun `rejects token issued to another client`() = runTest {
+        assertNull(verifier.verify(accessToken(clientId = "another-client")))
+    }
+
+    @Test
+    fun `rejects token without client_id`() = runTest {
+        assertNull(verifier.verify(accessToken(clientId = null)))
+    }
 }

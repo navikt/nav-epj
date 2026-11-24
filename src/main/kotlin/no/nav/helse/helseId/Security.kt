@@ -25,9 +25,11 @@ fun Application.configureHelseId() {
     val wellKnownUrl = environment.config.property("auth.helseId.wellKnownUrl").getString()
 
     val metadata = OIDCProviderMetadata.parse(URI(wellKnownUrl).toURL().readText())
+    val clientId = environment.config.property("auth.helseId.clientId").getString()
     val verifier =
         HelseIdTokenVerifier(
             issuer = metadata.issuer.value,
+            expectedClientId = clientId,
             jwkSource =
                 JWKSourceBuilder.create<SecurityContext>(metadata.jwkSetURI.toURL())
                     .retrying(true)

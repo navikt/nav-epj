@@ -14,7 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.nav.helse.core.utils.logger
 
-class HelseIdTokenVerifier(issuer: String, jwkSource: JWKSource<SecurityContext>) {
+class HelseIdTokenVerifier(
+    issuer: String,
+    expectedClientId: String,
+    jwkSource: JWKSource<SecurityContext>,
+) {
     private val log = logger()
 
     private val processor =
@@ -25,7 +29,10 @@ class HelseIdTokenVerifier(issuer: String, jwkSource: JWKSource<SecurityContext>
             jwtClaimsSetVerifier =
                 DefaultJWTClaimsVerifier(
                     null,
-                    JWTClaimsSet.Builder().issuer(issuer).build(),
+                    JWTClaimsSet.Builder()
+                        .issuer(issuer)
+                        .claim("client_id", expectedClientId)
+                        .build(),
                     setOf("iss", "exp"),
                 )
         }
