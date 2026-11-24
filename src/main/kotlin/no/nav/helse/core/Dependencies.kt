@@ -11,6 +11,7 @@ import no.nav.helse.ehr.consultation.ConsultationRepository
 import no.nav.helse.ehr.consultation.ConsultationService
 import no.nav.helse.ehr.measurement.MeasurementRepository
 import no.nav.helse.ehr.measurement.MeasurementService
+import no.nav.helse.ehr.patient.ActivePatientService
 import no.nav.helse.ehr.patient.PatientRepository
 import no.nav.helse.ehr.patient.PatientService as EhrPatientService
 import no.nav.helse.ehr.practitioner.PractitionerRepository
@@ -62,6 +63,7 @@ fun Application.configureDependencies() {
         provide(EhrPractitionerService::class)
         provide(ConsultationService::class)
         provide(EhrPatientService::class)
+        provide(ActivePatientService::class)
         provide(ClinicService::class)
         provide(MeasurementService::class)
 

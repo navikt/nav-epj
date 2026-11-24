@@ -32,25 +32,25 @@ fun Application.configureStatusPages() {
     install(StatusPages) {
         exception<ConsultationNotFoundException> { call, cause ->
             call.respondText(
-                text = "Konsultasjon not found: ${cause.message}",
+                text = "Konsultasjon ikke funnet: ${cause.message}",
                 status = HttpStatusCode.NotFound,
             )
         }
         exception<ConsultationNotFoundForPatientException> { call, cause ->
             call.respondText(
-                text = "Konsultasjon not found for patient: ${cause.message}",
+                text = "Konsultasjon ikke funnet for pasient: ${cause.message}",
                 status = HttpStatusCode.NotFound,
             )
         }
         exception<PractitionerNotFoundException> { call, cause ->
             call.respondText(
-                text = "Helsepersonell not found: ${cause.message}",
+                text = "Helsepersonell ikke funnet: ${cause.message}",
                 status = HttpStatusCode.NotFound,
             )
         }
         exception<ClinicNotFoundException> { call, cause ->
             call.respondText(
-                text = "Legekontor not found: ${cause.message}",
+                text = "Legekontor ikke funnet: ${cause.message}",
                 status = HttpStatusCode.NotFound,
             )
         }
@@ -75,10 +75,10 @@ fun Application.configureStatusPages() {
                 status = HttpStatusCode.BadRequest,
             )
         }
-        exception<InvalidPersonidentException> { call, cause ->
+        exception<InvalidPersonidentException> { call, _ ->
             call.respondText(text = "Ugyldig personident", status = HttpStatusCode.BadRequest)
         }
-        exception<DuplicatePatientException> { call, cause ->
+        exception<DuplicatePatientException> { call, _ ->
             call.respondText(text = "Pasienten finnes allerede", status = HttpStatusCode.Conflict)
         }
         exception<OrganizationContextMissingException> { call, cause ->

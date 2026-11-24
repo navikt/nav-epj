@@ -40,7 +40,8 @@ fun initEnvironment(config: ApplicationConfig): Environment {
                 username = config.propertyOrNull("database.user")?.getString().orEmpty(),
                 password = config.propertyOrNull("database.password")?.getString().orEmpty(),
                 seedTestdata =
-                    config.propertyOrNull("database.seedTestdata")?.getString().toBoolean(),
+                    config.propertyOrNull("database.seedTestdata")?.getString()?.toBooleanStrict()
+                        ?: false,
             ),
         smart =
             SmartConfig(
@@ -53,7 +54,7 @@ fun initEnvironment(config: ApplicationConfig): Environment {
             ValkeyConfig(
                 host = config.property("valkey.host").getString(),
                 port = config.property("valkey.port").getString().toInt(),
-                useTLS = config.property("valkey.useTLS").getString().toBoolean(),
+                useTLS = config.property("valkey.useTLS").getString().toBooleanStrict(),
                 username = config.propertyOrNull("valkey.username")?.getString(),
                 password = config.propertyOrNull("valkey.password")?.getString(),
             ),

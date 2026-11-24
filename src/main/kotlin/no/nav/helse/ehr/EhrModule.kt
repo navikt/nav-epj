@@ -25,18 +25,15 @@ import no.nav.helse.ehr.sessionorg.SessionOrgResolver
 import no.nav.helse.ehr.sessionorg.SessionOrgService
 import no.nav.helse.ehr.sessionorg.sessionOrgRoutes
 import no.nav.helse.helseId.sessionRoutes
-import no.nav.helse.smart.valkey.ValkeyService
 
 fun Application.configureEhrModule() {
     val patientService: PatientService by dependencies
     val practitionerService: PractitionerService by dependencies
     val consultationService: ConsultationService by dependencies
     val measurementService: MeasurementService by dependencies
-    val valkeyService: ValkeyService by dependencies
     val sessionOrgResolver: SessionOrgResolver by dependencies
     val sessionOrgService: SessionOrgService by dependencies
-    val activePatientService =
-        ActivePatientService(patientService, valkeyService, sessionOrgResolver)
+    val activePatientService: ActivePatientService by dependencies
 
     routing {
         authenticate("wonderwall-helseid") {

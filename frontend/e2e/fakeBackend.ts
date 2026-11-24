@@ -56,7 +56,6 @@ export function fakeBackend({ withHistory = false, ongoing = true } = {}) {
       if (key === "GET /api/practitioners/me") {
         return json(route, { hpr: "9144889", clinicId: "k1", name: "Kari Lege", qualification: "Lege" });
       }
-      if (key === "GET /api/clinics/k1") return json(route, clinic);
       if (key === "GET /api/session-org") {
         return json(route, { org: clinic, needsChoice: false, canChoose: false, choosableOrgs: [] });
       }
