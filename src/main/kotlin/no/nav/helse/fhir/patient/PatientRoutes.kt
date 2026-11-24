@@ -5,7 +5,6 @@ import io.ktor.http.*
 import io.ktor.server.plugins.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import no.nav.helse.core.utils.logger
 import no.nav.helse.fhir.patientInputId
 import no.nav.helse.fhir.security.permitsPatient
 import no.nav.helse.fhir.security.requireFhirScope
@@ -17,8 +16,6 @@ fun Route.patientRoutes(
     fhirR4Json: FhirR4Json,
     fhirContentType: ContentType,
 ) {
-
-    val log = logger()
 
     route("/fhir") {
         get("/Patient/{subject}") {

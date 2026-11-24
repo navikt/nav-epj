@@ -4,7 +4,6 @@ import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import no.nav.helse.core.utils.logger
 import no.nav.helse.fhir.organizationId
 import no.nav.helse.fhir.security.clinicalOrgNumber
 import no.nav.helse.fhir.security.requireSystemScopeIfSystemContext
@@ -15,7 +14,6 @@ fun Route.organizationRoutes(
     fhirR4Json: FhirR4Json,
     fhirContentType: ContentType,
 ) {
-    val log = logger()
     route("/fhir") {
         get("/Organization/{organizationId}") {
             val principal = call.requireSystemScopeIfSystemContext("Organization", Interaction.READ)

@@ -7,16 +7,10 @@ import no.nav.helse.ehr.practitioner.PractitionerHpr
 class PractitionerNotFoundException(hpr: PractitionerHpr) :
     RuntimeException("Fant ikke helsepersonell med HPR=${hpr.value}")
 
-class PractitionerForPatientNotFoundException(patient: PatientId) :
-    RuntimeException("Fant ikke helsepersonell på pasient med id=${patient.value}")
-
 class PatientCreationException : RuntimeException("Pasient ble ikke opprettet")
 
 class ConsultationNotFoundException(consultationId: ConsultationId) :
     RuntimeException("Fant ikke konsultasjon med id=${consultationId.value}")
-
-class ActiveConsultationNotFoundException(patientId: PatientId) :
-    RuntimeException("Fant ingen aktiv konsultasjon for pasient med id=${patientId.value}")
 
 class SessionOrgRequiredException : RuntimeException("Legekontor er ikke valgt for denne økten")
 

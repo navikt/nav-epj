@@ -4,7 +4,6 @@ import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import no.nav.helse.core.utils.logger
 import no.nav.helse.fhir.practitionerId
 import no.nav.helse.fhir.security.requireFhirScopeOrFhirUserSelf
 import no.nav.helse.smart.security.Interaction
@@ -14,7 +13,6 @@ fun Route.pracitionerRoutes(
     fhirR4Json: FhirR4Json,
     fhirContentType: ContentType,
 ) {
-    val log = logger()
     route("/fhir") {
         get("/Practitioner/{practitionerId}") {
             val practitionerId = call.practitionerId()

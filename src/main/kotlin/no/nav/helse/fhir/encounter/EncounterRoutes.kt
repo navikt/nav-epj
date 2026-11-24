@@ -4,7 +4,6 @@ import com.google.fhir.model.r4.FhirR4Json
 import io.ktor.http.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import no.nav.helse.core.utils.logger
 import no.nav.helse.fhir.encounterId
 import no.nav.helse.fhir.patientOrSubjectReferenceInputId
 import no.nav.helse.fhir.security.clinicalOrgNumber
@@ -17,7 +16,6 @@ fun Route.encounterRoutes(
     fhirR4Json: FhirR4Json,
     fhirContentType: ContentType,
 ) {
-    val log = logger()
     route("/fhir") {
         get("/Encounter/{encounter}") {
             val id = call.encounterId()

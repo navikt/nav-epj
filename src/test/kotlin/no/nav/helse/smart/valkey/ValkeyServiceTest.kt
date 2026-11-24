@@ -180,7 +180,7 @@ class ValkeyServiceTest : WithValkey() {
     fun `setIfAbsent stores the value when the key does not exist`() = runTest {
         val result = valkeyService.setIfAbsent("jti-1", "", ttlSeconds = 60)
         assertEquals(true, result)
-        assertEquals("", valkeyService.get("jti-1"))
+        assertEquals("", glideClient.get("jti-1").get())
     }
 
     @Test

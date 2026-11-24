@@ -14,7 +14,6 @@ import com.google.fhir.model.r4.terminologies.AdministrativeGender as FhirAdmini
 import io.ktor.server.plugins.BadRequestException
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.instrumentation.annotations.WithSpan
-import no.nav.helse.core.utils.logger
 import no.nav.helse.ehr.patient.AdministrativeGender
 import no.nav.helse.ehr.patient.Patient
 import no.nav.helse.ehr.patient.PatientId
@@ -43,8 +42,6 @@ fun parsePatientIdentifierSearch(token: String): PatientIdentifierSearch {
 }
 
 class PatientService(val ehrPatientService: EhrPatientService) {
-
-    val log = logger()
 
     @WithSpan
     suspend fun getPatient(patientInputId: PatientInputId): FhirPatient? {

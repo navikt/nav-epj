@@ -18,7 +18,6 @@ import kotlinx.coroutines.runBlocking
 import no.nav.helse.ehr.clinic.Clinic
 import no.nav.helse.ehr.clinic.ClinicId
 import no.nav.helse.ehr.clinic.ClinicRepository
-import no.nav.helse.helseId.DebugInfo
 import no.nav.helse.helseId.HelseIdPrincipal
 import no.nav.helse.helseId.User
 import no.nav.helse.plugins.configureSerialization
@@ -74,9 +73,7 @@ class SessionOrgRoutesTest : WithValkey() {
             authentication {
                 provider("wonderwall-helseid") {
                     authenticate { ctx ->
-                        ctx.principal(
-                            HelseIdPrincipal(User(name = "Test", hpr = HPR), DebugInfo("", ""))
-                        )
+                        ctx.principal(HelseIdPrincipal(User(name = "Test", hpr = HPR)))
                     }
                 }
             }

@@ -8,7 +8,6 @@ import io.ktor.server.plugins.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.request.path
 import io.ktor.server.response.*
-import no.nav.helse.core.utils.ActiveConsultationNotFoundException
 import no.nav.helse.core.utils.ClinicNotFoundException
 import no.nav.helse.core.utils.ConsultationNotFoundException
 import no.nav.helse.core.utils.ConsultationNotFoundForPatientException
@@ -18,7 +17,6 @@ import no.nav.helse.core.utils.InvalidDiagnosisException
 import no.nav.helse.core.utils.InvalidPersonidentException
 import no.nav.helse.core.utils.NoFastlegelisteException
 import no.nav.helse.core.utils.PatientCreationException
-import no.nav.helse.core.utils.PractitionerForPatientNotFoundException
 import no.nav.helse.core.utils.PractitionerNotFoundException
 import no.nav.helse.core.utils.SessionOrgRequiredException
 import no.nav.helse.core.utils.logger
@@ -40,12 +38,6 @@ fun Application.configureStatusPages() {
         exception<ConsultationNotFoundForPatientException> { call, cause ->
             call.respondText(
                 text = "Konsultasjon not found for patient: ${cause.message}",
-                status = HttpStatusCode.NotFound,
-            )
-        }
-        exception<ActiveConsultationNotFoundException> { call, cause ->
-            call.respondText(
-                text = "Aktiv konsultasjon not found: ${cause.message}",
                 status = HttpStatusCode.NotFound,
             )
         }
@@ -132,13 +124,6 @@ fun Application.configureStatusPages() {
             log.error("Pasient ble ikke opprettet", cause)
             call.respondText(
                 text = "En uventet feil oppstod ved opprettelse av pasient",
-                status = HttpStatusCode.InternalServerError,
-            )
-        }
-        exception<PractitionerForPatientNotFoundException> { call, cause ->
-            log.error("Uventet feil i helsepersonell-API", cause)
-            call.respondText(
-                text = "En uventet feil oppstod",
                 status = HttpStatusCode.InternalServerError,
             )
         }

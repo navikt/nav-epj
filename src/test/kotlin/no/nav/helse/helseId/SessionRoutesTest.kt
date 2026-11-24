@@ -45,7 +45,6 @@ class SessionRoutesTest {
                         ctx.principal(
                             HelseIdPrincipal(
                                 User(name = "Test", hpr = "111"),
-                                DebugInfo(accessToken = "access-secret", idToken = "id-secret"),
                                 idp,
                                 ctx.call.request.headers["X-Wonderwall-Id-Token"]?.let {
                                     JWT.decode(it).toIdTokenClaims()

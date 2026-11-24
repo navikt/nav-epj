@@ -32,12 +32,9 @@ fun DecodedJWT.toIdTokenClaims(): IdTokenClaims {
 
 data class HelseIdPrincipal(
     val user: User,
-    val debug: DebugInfo,
     val idp: Idp = Idp.HELSEID,
     val idToken: IdTokenClaims? = null,
 )
-
-data class DebugInfo(val accessToken: String, val idToken: String)
 
 fun RoutingContext.loggedInUser(): User {
     val principal =

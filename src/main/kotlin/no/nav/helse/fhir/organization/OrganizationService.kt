@@ -7,13 +7,11 @@ import com.google.fhir.model.r4.Identifier
 import com.google.fhir.model.r4.Meta
 import com.google.fhir.model.r4.Organization
 import com.google.fhir.model.r4.Uri
-import no.nav.helse.core.utils.logger
 import no.nav.helse.ehr.clinic.Clinic
 import no.nav.helse.ehr.clinic.ClinicId
 import no.nav.helse.ehr.clinic.ClinicService
 
 class OrganizationService(val clinicService: ClinicService) {
-    val log = logger()
 
     suspend fun getOrganization(id: OrganizationId, orgNumber: String?): Organization? {
         val clinic = clinicService.getClinic(ClinicId(id.value), orgNumber)

@@ -28,7 +28,6 @@ import no.nav.helse.ehr.patient.PatientId
 import no.nav.helse.ehr.patient.PatientService
 import no.nav.helse.ehr.sessionorg.SessionOrgResolution
 import no.nav.helse.ehr.sessionorg.SessionOrgResolver
-import no.nav.helse.helseId.DebugInfo
 import no.nav.helse.helseId.HelseIdPrincipal
 import no.nav.helse.helseId.User
 import no.nav.helse.plugins.configureStatusPages
@@ -59,9 +58,7 @@ class ConsultationRoutesTest {
             authentication {
                 provider("wonderwall-helseid") {
                     authenticate { ctx ->
-                        ctx.principal(
-                            HelseIdPrincipal(User(name = "Test", hpr = "111"), DebugInfo("", ""))
-                        )
+                        ctx.principal(HelseIdPrincipal(User(name = "Test", hpr = "111")))
                     }
                 }
             }

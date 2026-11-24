@@ -37,7 +37,6 @@ import no.nav.helse.ehr.sessionorg.SessionOrgResolver
 import no.nav.helse.fhir.encounter.EncounterService
 import no.nav.helse.fhir.patient.PatientInputId
 import no.nav.helse.fhir.patient.PatientService
-import no.nav.helse.helseId.DebugInfo
 import no.nav.helse.helseId.HelseIdPrincipal
 import no.nav.helse.helseId.User
 import no.nav.helse.plugins.configureSerialization
@@ -131,9 +130,7 @@ class AppRoutesTest : WithValkey() {
             authentication {
                 provider("wonderwall-helseid") {
                     authenticate { ctx ->
-                        ctx.principal(
-                            HelseIdPrincipal(User(name = "Test", hpr = HPR), DebugInfo("", ""))
-                        )
+                        ctx.principal(HelseIdPrincipal(User(name = "Test", hpr = HPR)))
                     }
                 }
             }

@@ -85,7 +85,6 @@ private suspend fun AuthenticationContext.helseIdPrincipal(
 
     return HelseIdPrincipal(
         user = User(name = decodedIdToken.getClaim("name").asString(), hpr = hpr),
-        debug = DebugInfo(idToken = idToken, accessToken = accessToken),
         idToken = decodedIdToken.toIdTokenClaims(),
     )
 }
@@ -94,15 +93,7 @@ private fun Application.configureLocalDevelopmentSecurity() {
     log.error("Local development security, if you see this in production, something is very wrong!")
 
     val stubPrincipal =
-        HelseIdPrincipal(
-            user = User(name = "GRØNN VITS", hpr = "565501872"),
-            debug =
-                DebugInfo(
-                    accessToken = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJsb2NhbC1kZXYifQ.",
-                    idToken = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJsb2NhbC1kZXYifQ.",
-                ),
-            idp = Idp.LOCAL_STUB,
-        )
+        HelseIdPrincipal(user = User(name = "GRØNN VITS", hpr = "565501872"), idp = Idp.LOCAL_STUB)
 
     authentication {
         provider("wonderwall-helseid") { authenticate { ctx -> ctx.principal(stubPrincipal) } }

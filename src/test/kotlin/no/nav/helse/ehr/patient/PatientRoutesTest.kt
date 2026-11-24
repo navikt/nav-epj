@@ -24,7 +24,6 @@ import no.nav.helse.ehr.clinic.ClinicId
 import no.nav.helse.ehr.practitioner.PractitionerHpr
 import no.nav.helse.ehr.sessionorg.SessionOrgResolution
 import no.nav.helse.ehr.sessionorg.SessionOrgResolver
-import no.nav.helse.helseId.DebugInfo
 import no.nav.helse.helseId.HelseIdPrincipal
 import no.nav.helse.helseId.User
 import no.nav.helse.plugins.configureSerialization
@@ -51,9 +50,7 @@ class PatientRoutesTest {
             authentication {
                 provider("wonderwall-helseid") {
                     authenticate { ctx ->
-                        ctx.principal(
-                            HelseIdPrincipal(User(name = "Test", hpr = "111"), DebugInfo("", ""))
-                        )
+                        ctx.principal(HelseIdPrincipal(User(name = "Test", hpr = "111")))
                     }
                 }
             }

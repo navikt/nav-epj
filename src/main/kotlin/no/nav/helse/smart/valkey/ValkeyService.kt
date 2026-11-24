@@ -90,8 +90,6 @@ class ValkeyService(private val glideClient: GlideClient) {
     suspend fun getAndDeleteAuthCode(code: String): AuthCodeContext? =
         glideClient.getdel(authCodeKey(code)).await()?.let { mapper.readValue<AuthCodeContext>(it) }
 
-    suspend fun get(key: String): String? = glideClient.get(key).await()
-
     suspend fun setIfAbsent(key: String, value: String, ttlSeconds: Long): Boolean =
         glideClient
             .set(
