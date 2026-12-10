@@ -22,10 +22,11 @@ fun Route.practitionerRoleRoutes(
             val principal = call.requireFhirScope("PractitionerRole", Interaction.SEARCH)
 
             val hpr = practitionerRef.substringAfterLast('/')
+            val orgNumber = principal.clinicalOrgNumber()
             val bundle =
                 practitionerRoleService.getPractitionerRolesByPractitioner(
                     hpr,
-                    principal.clinicalOrgNumber(),
+                    orgNumber.takeIf { hpr == principal.subject },
                 )
             call.respondText(fhirR4Json.encodeToString(bundle), fhirContentType)
         }

@@ -223,9 +223,8 @@ class CapabilityStatementContractTest {
         coEvery {
             observationService.searchObservations(any(), any(), any(), DEFAULT_ORG_NUMBER)
         } returns emptySearchset
-        coEvery {
-            practitionerRoleService.getPractitionerRolesByPractitioner(any(), DEFAULT_ORG_NUMBER)
-        } returns emptySearchset
+        coEvery { practitionerRoleService.getPractitionerRolesByPractitioner(any(), null) } returns
+            emptySearchset
         coEvery {
             documentReferenceService.searchDocumentReferences(
                 any(),

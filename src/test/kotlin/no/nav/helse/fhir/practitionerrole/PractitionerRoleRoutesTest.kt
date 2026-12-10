@@ -63,10 +63,10 @@ class PractitionerRoleRoutesTest {
     }
 
     @Test
-    fun `session org is also passed for another practitioner`() = testApp {
-        coEvery { service.getPractitionerRolesByPractitioner("222", "311111116") } returns bundle
+    fun `session org is not passed for another practitioner`() = testApp {
+        coEvery { service.getPractitionerRolesByPractitioner("222", null) } returns bundle
         get("/fhir/PractitionerRole?practitioner=Practitioner/222")
-        coVerify { service.getPractitionerRolesByPractitioner("222", "311111116") }
+        coVerify { service.getPractitionerRolesByPractitioner("222", null) }
     }
 
     @Test
@@ -81,6 +81,13 @@ class PractitionerRoleRoutesTest {
     fun `user token without organisation is rejected`() =
         testApp(orgNumber = null) {
             val response = get("/fhir/PractitionerRole?practitioner=Practitioner/111")
+            kotlin.test.assertEquals(HttpStatusCode.Forbidden, response.status)
+        }
+
+    @Test
+    fun `user token without organisation is rejected for another practitioner`() =
+        testApp(orgNumber = null) {
+            val response = get("/fhir/PractitionerRole?practitioner=Practitioner/222")
             kotlin.test.assertEquals(HttpStatusCode.Forbidden, response.status)
         }
 }
