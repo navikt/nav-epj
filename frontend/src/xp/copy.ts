@@ -492,7 +492,7 @@ export const copy = {
   "scope.fhirUser": "vite hvilket helsepersonell som er logget inn (Practitioner/HPR)",
   "scope.launch": "motta pasient og konsultasjon fra nav-epj ved oppstart",
   "scope.launch/patient": "be om pasientkontekst ved oppstart",
-  "scope.offline_access": "be om refresh token. nav-epj utsteder det, men fornyelse er ikke implementert",
+  "scope.offline_access": "be om et refresh token for å fornye tilgang uten ny innlogging",
   "scope.patient/Patient.rs": "lese og søke i pasientopplysninger",
   "scope.patient/Practitioner.rs": "lese og søke i helsepersonell",
   "scope.patient/PractitionerRole.rs": "lese og søke i roller for helsepersonell",
