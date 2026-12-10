@@ -25,3 +25,5 @@ style:
     max: 5
   WildcardImport:
     active: false
+  StringShouldBeRawString:
+    active: false
