@@ -24,7 +24,7 @@ export function useCurrentRoute(): CurrentRoute {
         patientId &&
         s.matches.some((m) => m.routeId === "/patients/$patientId")
       ) {
-        const { tab } = match?.search as { tab?: JournalSubTab };
+        const { tab } = (match?.search ?? {}) as { tab?: JournalSubTab };
         return { kind: "journal", patientId, consultationId, tab };
       }
       if (match?.routeId === "/") return { kind: "start" };
