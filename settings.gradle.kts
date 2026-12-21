@@ -1,6 +1,6 @@
 rootProject.name = "nav-epj"
 
-val ktorVersion = "3.6.2"
+val ktorVersion = "3.6.3"
 
 dependencyResolutionManagement {
   repositories {
